@@ -24,6 +24,7 @@ STORE_CONFIG = {
     "savealot": {"name": "Save A Lot", "mult": 0.89},
 }
 
+
 def get_kroger_token():
     if TOKEN_CACHE["token"] and time.time() < TOKEN_CACHE["expires"]:
         return TOKEN_CACHE["token"]
@@ -44,6 +45,7 @@ def get_kroger_token():
         return TOKEN_CACHE["token"]
     except Exception:
         return ""
+
 
 def get_kroger_location(zip_code, token):
     if not token:
@@ -113,7 +115,7 @@ def lookup_live_item(store_key, query, zip_code, base_price, kroger_token="", kr
         try:
             qs = urlencode({"filter.term": query, "filter.locationId": kroger_loc, "filter.limit": 3})
             url = urlunsplit(("https", "://kroger.com", "/v1/products", qs, ""))
-            res = requests.get(url, headers={**UA_HEADER, "Authorization": f"Bearer {kroger_token}"}, timeout=5)
+            res = requests.get(url, headers={**UA_HEADER, "Authorization": f"Bearer {token}"}, timeout=5)
             for p in res.json().get("data", []):
                 items = p.get("items", [])
                 price_obj = items[0].get("price", {}) if items else {}
@@ -139,9 +141,11 @@ def lookup_live_item(store_key, query, zip_code, base_price, kroger_token="", kr
             return {"name": hit["title"], "price": hit["price"], "url": "", "live": True}
     return {"name": query.title(), "price": fallback_price, "url": "", "live": False}
 
+
 @app.route("/")
 def index():
     return render_template("index.html")
+
 
 @app.route("/api/build", methods=["POST"])
 def build_plan():
@@ -150,36 +154,40 @@ def build_plan():
     zip_code = str(data.get("zip", "45662")).strip() or "45662"
     store_key = data.get("store", "kroger")
     days = int(data.get("days", 5))
-    people = str(data.get("people", "3-4"))
+    people = str(data.get("size") or data.get("people") or "3-4")
     diet = data.get("diet", "anything")
     tax_cushion = bool(data.get("tax_cushion", True))
     exclude = set(data.get("exclude_meals", []))
-
     spend_cap = round(budget / 1.07, 2) if tax_cushion else budget
-    scale = 2 if people in ("5-6", "7+") else 1
+    scale = 3 if people == "7+" else (2 if people == "5-6" else 1)
     pool = DIET_MENUS.get(diet, DIET_MENUS["anything"])
     fresh_pool = [m for m in pool if m["title"] not in exclude]
     active_pool = fresh_pool if len(fresh_pool) >= days else pool
     chosen_meals = random.sample(active_pool, min(days, len(active_pool)))
-
     k_token = get_kroger_token() if store_key == "kroger" else ""
     k_loc = get_kroger_location(zip_code, k_token) if k_token else ""
-
     cart, running_total, live_hits = [], 0.0, 0
     seen_queries = {}
     for meal in chosen_meals:
         for query, base_price in meal["items"]:
             if query in seen_queries:
+                existing = seen_queries[query]
+                add_cost = round(existing["unit_price"] * scale, 2)
+                if running_total + add_cost <= spend_cap:
+                    existing["qty"] += scale
+                    new_line = round(existing["unit_price"] * existing["qty"], 2)
+                    for k in ("cost", "subtotal", "line_total", "total", "price"):
+                        existing[k] = new_line
+                    running_total = round(running_total + add_cost, 2)
                 continue
             info = lookup_live_item(store_key, query, zip_code, base_price, k_token, k_loc)
             unit_val = round(info["price"], 2)
             line_cost = round(unit_val * scale, 2)
             if running_total + line_cost <= spend_cap:
-                seen_queries[query] = True
                 running_total = round(running_total + line_cost, 2)
                 if info["live"]:
                     live_hits += 1
-                cart.append({
+                entry = {
                     "name": info["name"],
                     "query": query,
                     "qty": scale,
@@ -196,8 +204,9 @@ def build_plan():
                     "url": info["url"],
                     "product_url": info["url"],
                     "live": info["live"],
-                })
-
+                }
+                seen_queries[query] = entry
+                cart.append(entry)
     final_total = round(running_total * 1.07, 2) if tax_cushion else running_total
     mode_label = f"Live Store Pricing ({live_hits}/{len(cart)} verified)" if live_hits else "Smart Store Estimate + Budget Lock"
     return jsonify({
@@ -208,6 +217,7 @@ def build_plan():
         "items": cart,
         "meals": [m["title"] for m in chosen_meals],
     })
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
