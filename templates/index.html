@@ -25,19 +25,11 @@
   .stat { background: #121622; border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
   .stat span { display: block; font-size: 11px; color: var(--muted); }
   .stat strong { font-size: 20px; color: var(--lime); }
-  .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); transition: opacity .2s ease; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .item:last-child { border-bottom: none; }
   .sale { background: rgba(56,189,248,.16); color: var(--cyan); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; }
   .shop-btn { display: inline-block; background: rgba(56,189,248,.14); color: var(--cyan); border: 1px solid rgba(56,189,248,.35); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .meal { padding: 10px 12px; background: #121622; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
-  .list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  .list-tools { display: flex; align-items: center; gap: 8px; }
-  .count-pill { font-size: 11px; font-weight: 700; color: var(--cyan); background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35); padding: 4px 10px; border-radius: 999px; }
-  .copy-btn { background: rgba(163,230,53,.14); color: var(--lime); border: 1px solid rgba(163,230,53,.45); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-  .item-wrap { display: flex; align-items: flex-start; gap: 10px; flex: 1; cursor: pointer; }
-  .item-cb { width: 19px; height: 19px; margin-top: 2px; accent-color: #a3e635; flex-shrink: 0; cursor: pointer; }
-  .item.checked { opacity: 0.45; }
-  .item.checked .item-body { text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -106,6 +98,7 @@
     <button id="goBtn" class="btn" onclick="runBuilder()">Pull Live Local Prices &amp; Build List</button>
     <div id="errBox" class="err"></div>
   </div>
+
   <div id="results" style="display:none;">
     <div class="panel">
       <div id="storeTitle" style="font-weight:800; font-size:17px; color:#a3e635;"></div>
@@ -116,22 +109,19 @@
         <div class="stat"><span>UNDER BUDGET</span><strong id="stLeft">$0</strong></div>
       </div>
     </div>
+
     <div class="panel">
-      <div class="list-head">
-        <h3 style="margin:0; font-size:16px;">Budget-Locked Grocery List</h3>
-        <div class="list-tools">
-          <span class="count-pill" id="cartCount">0 / 0 in cart</span>
-          <button type="button" class="copy-btn" id="copyBtn" onclick="copyGroceryList()">Copy List</button>
-        </div>
-      </div>
+      <h3 style="margin:0 0 10px; font-size:16px;">Budget-Locked Grocery List</h3>
       <div id="itemList"></div>
     </div>
+
     <div class="panel">
       <h3 style="margin:0 0 10px; font-size:16px;">Your Dinner Plan</h3>
       <div id="mealList"></div>
     </div>
   </div>
 </div>
+<script>
 function buildStoreHref(store, it) {
   var q = encodeURIComponent(it.query || it.name || "");
   var u = new URL("https://kroger.com");
@@ -163,43 +153,6 @@ function buildStoreHref(store, it) {
   return u.href;
 }
 
-var latestPlan = null;
-
-function updateCartCount() {
-  var all = document.querySelectorAll(".item-cb").length;
-  var done = document.querySelectorAll(".item-cb:checked").length;
-  var pill = document.getElementById("cartCount");
-  if (pill) pill.textContent = done + " / " + all + " in cart";
-}
-
-function copyGroceryList() {
-  var btn = document.getElementById("copyBtn");
-  if (!latestPlan || !Array.isArray(latestPlan.items) || !latestPlan.items.length) return;
-  var cbs = document.querySelectorAll(".item-cb");
-  var lines = [
-    "PennyNibblers Grocery List — " + (latestPlan.store.name || "Store"),
-    "Budget: $" + Number(latestPlan.budget || 0).toFixed(2) + " | Est. Total: $" + Number(latestPlan.total || 0).toFixed(2),
-    ""
-  ];
-  latestPlan.items.forEach(function(it, idx) {
-    var mark = cbs[idx] && cbs[idx].checked ? "[x] " : "[ ] ";
-    lines.push(mark + it.qty + "x " + it.name + " ($" + Number(it.line_total || 0).toFixed(2) + ")");
-  });
-  lines.push("", "Dinner Plan:");
-  (latestPlan.meals || []).forEach(function(m, i) { lines.push("Dinner " + (i + 1) + ": " + m); });
-  var ta = document.createElement("textarea");
-  ta.value = lines.join("\n");
-  ta.setAttribute("readonly", "");
-  ta.style.cssText = "position:fixed;left:-9999px;";
-  document.body.appendChild(ta);
-  ta.select();
-  ta.setSelectionRange(0, 99999);
-  document.execCommand("copy");
-  document.body.removeChild(ta);
-  btn.textContent = "Copied!";
-  setTimeout(function() { btn.textContent = "Copy List"; }, 1800);
-}
-
 async function runBuilder() {
   var btn = document.getElementById("goBtn");
   var errBox = document.getElementById("errBox");
@@ -211,6 +164,7 @@ async function runBuilder() {
   errBox.style.display = "none";
   btn.disabled = true;
   btn.textContent = "Pulling Live Store Prices...";
+
   try {
     var res = await fetch("/api/build", {
       method: "POST",
@@ -229,31 +183,20 @@ async function runBuilder() {
     if (!res.ok || !data || !data.store) {
       throw new Error((data && data.error) || "Could not load store prices. Try again.");
     }
-    latestPlan = data;
+
     document.getElementById("storeTitle").textContent = data.store.name || "Local Store";
     document.getElementById("storeAddr").textContent = (data.store.address || "") + " • " + (data.store.mode || "");
     document.getElementById("stBudget").textContent = "$" + Number(data.budget || 0).toFixed(2);
     document.getElementById("stTotalLbl").textContent = useTax ? "CART + 7% TAX" : "CART SUBTOTAL";
     document.getElementById("stTotal").textContent = "$" + Number(data.total || 0).toFixed(2);
     document.getElementById("stLeft").textContent = "$" + Number(data.remaining || 0).toFixed(2);
+
     listBox.innerHTML = "";
     var items = Array.isArray(data.items) ? data.items : [];
     items.forEach(function(it) {
       var row = document.createElement("div");
       row.className = "item";
-      var wrap = document.createElement("div");
-      wrap.className = "item-wrap";
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.className = "item-cb";
       var left = document.createElement("div");
-      left.className = "item-body";
-      function toggleRow() {
-        row.classList.toggle("checked", cb.checked);
-        updateCartCount();
-      }
-      cb.addEventListener("change", toggleRow);
-      left.addEventListener("click", function() { cb.checked = !cb.checked; toggleRow(); });
       var strong = document.createElement("strong");
       strong.textContent = it.qty + "x " + it.name;
       left.appendChild(strong);
@@ -267,19 +210,19 @@ async function runBuilder() {
       sub.style.cssText = "font-size:12px;color:#94a3b8;";
       sub.textContent = "$" + Number(it.unit_price).toFixed(2) + " each • Subtotal $" + Number(it.line_total).toFixed(2);
       left.appendChild(sub);
-      wrap.appendChild(cb);
-      wrap.appendChild(left);
+
       var link = document.createElement("a");
       link.className = "shop-btn";
       link.href = buildStoreHref(storeVal, it);
       link.target = "_blank";
       link.textContent = "View Item →";
-      row.appendChild(wrap);
+
+      row.appendChild(left);
       row.appendChild(link);
       listBox.appendChild(row);
     });
     if (!items.length) listBox.innerHTML = "<p style='color:#94a3b8;'>Increase budget slightly to fit items.</p>";
-    updateCartCount();
+
     mealBox.innerHTML = "";
     (Array.isArray(data.meals) ? data.meals : []).forEach(function(m, idx) {
       var div = document.createElement("div");
@@ -299,3 +242,6 @@ async function runBuilder() {
     btn.textContent = "Pull Live Local Prices & Build List";
   }
 }
+</script>
+</body>
+</html>
