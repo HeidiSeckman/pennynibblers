@@ -115,12 +115,25 @@
 <body>
   <div class="header">
     <img src="/pennynibblers-logo.png" alt="PennyNibblers Logo" class="app-logo-hero" />
-    <span class="badge">LEXITECH • 100% FREE LIVE PRICING</span>
+    <span class="badge">LEXITECH • 100% FREE BUDGET BUILDER</span>
     <h1>PennyNibblers</h1>
-    <p class="sub">Real-time local shelf prices, live weekly sales, and custom family meal plans—strictly within your budget.</p>
+    <p class="sub">Pick your store, budget, and family preferences—get full dinners and direct store links within your exact budget.</p>
   </div>
   <div class="panel">
     <div class="inputs">
+      <div>
+        <label>Pick Your Store</label>
+        <select id="store">
+          <option value="walmart" selected>Walmart</option>
+          <option value="kroger">Kroger / Fred Meyer / Ralphs</option>
+          <option value="aldi">Aldi</option>
+          <option value="target">Target</option>
+          <option value="meijer">Meijer</option>
+          <option value="publix">Publix</option>
+          <option value="heb">H-E-B</option>
+          <option value="savealot">Save A Lot</option>
+        </select>
+      </div>
       <div>
         <label>Exact Budget ($)</label>
         <input type="number" id="budget" value="200" min="15" step="1" />
@@ -157,7 +170,7 @@
         </select>
       </div>
     </div>
-    <button type="button" class="btn-go" id="run-btn">Pull Live Local Prices &amp; Build List</button>
+    <button type="button" class="btn-go" id="run-btn">Build My Store List &amp; Meal Plan</button>
     <p id="err-box" style="color:#f43f5e;margin-top:12px;font-weight:600;display:none;"></p>
   </div>
   <div id="output" style="display:none;">
@@ -165,11 +178,11 @@
       <div style="font-size:0.82rem;color:#a3e635;font-weight:700;margin-bottom:8px;" id="store-info"></div>
       <div class="totals">
         <div>
-          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT LIVE CART TOTAL</div>
+          <div style="font-size:0.75rem;color:#9aa4b6;" id="total-label">CART TOTAL</div>
           <div class="big-price" id="exact-total">$0.00</div>
         </div>
         <div style="text-align:right;">
-          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT CASH REMAINING</div>
+          <div style="font-size:0.75rem;color:#9aa4b6;">BUDGET REMAINING</div>
           <div class="big-price" id="exact-left" style="color:#38bdf8;">$0.00</div>
         </div>
       </div>
@@ -177,7 +190,7 @@
     </div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="font-size:1.15rem;" id="cart-title">Verified Local Store Items</h2>
+        <h2 style="font-size:1.15rem;" id="cart-title">Shopping List</h2>
         <span style="font-size:0.78rem;color:#9aa4b6;">Tap row to check off</span>
       </div>
       <div id="cart-box"></div>
@@ -189,10 +202,11 @@ document.getElementById("run-btn").addEventListener("click", async function() {
   var errBox = document.getElementById("err-box");
   errBox.style.display = "none";
   btn.disabled = true;
-  btn.textContent = "Scanning Live Store Shelf Prices...";
+  btn.textContent = "Building Your Custom Store List...";
 
   try {
     var payload = {
+      store: document.getElementById("store").value,
       budget: document.getElementById("budget").value,
       zip_code: document.getElementById("zip").value,
       days: document.getElementById("days").value,
@@ -204,15 +218,17 @@ document.getElementById("run-btn").addEventListener("click", async function() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    var data = await res.json();
+    var rawText = await res.text();
+    var data = JSON.parse(rawText);
     if (!res.ok) {
-      throw new Error(data.error || "Failed to fetch live store data.");
+      throw new Error(data.error || "Could not build list.");
     }
 
-    document.getElementById("store-info").textContent = "LOCKED TO STORE: " + data.store.name + " (" + data.store.address + ")";
+    document.getElementById("store-info").textContent = data.store_banner;
+    document.getElementById("total-label").textContent = data.is_live_api ? "EXACT LIVE STORE TOTAL" : "ESTIMATED STORE TOTAL";
     document.getElementById("exact-total").textContent = "$" + data.exact_total.toFixed(2);
     document.getElementById("exact-left").textContent = "$" + data.remaining.toFixed(2);
-    document.getElementById("cart-title").textContent = "Exact Shopping List (" + data.cart.length + " Verified Items)";
+    document.getElementById("cart-title").textContent = data.store_label + " Shopping List (" + data.cart.length + " Items)";
 
     var mealRows = data.meals.map(function(m) {
       return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
@@ -227,7 +243,7 @@ document.getElementById("run-btn").addEventListener("click", async function() {
       return '<div class="item-row">' +
         '<div><strong>' + qtyText + it.title + '</strong>' + saleTag +
         '<div style="font-size:0.78rem;color:#9aa4b6;">' + it.size + ' ($' + it.unit_price.toFixed(2) + ' ea) • Aisle: ' + it.aisle + ' (' + it.for_day + ')</div>' +
-        '<a class="store-link" href="' + it.url + '" target="_blank" rel="noopener noreferrer">View Exact Product &amp; Price at Store &rarr;</a></div>' +
+        '<a class="store-link" href="' + it.url + '" target="_blank" rel="noopener noreferrer">Open Item at ' + data.store_label + ' &rarr;</a></div>' +
         '<div style="font-weight:800;font-size:1.1rem;color:#a3e635;">$' + it.price.toFixed(2) + '</div></div>';
     });
     document.getElementById("cart-box").innerHTML = cartRows.join("");
@@ -237,7 +253,7 @@ document.getElementById("run-btn").addEventListener("click", async function() {
     errBox.style.display = "block";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Pull Live Local Prices & Build List";
+    btn.textContent = "Build My Store List & Meal Plan";
   }
 });
 
@@ -249,3 +265,4 @@ document.getElementById("cart-box").addEventListener("click", function(e) {
 </script>
 </body>
 </html>
+
