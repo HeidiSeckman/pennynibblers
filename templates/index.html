@@ -117,7 +117,7 @@
     <img src="/pennynibblers-logo.png" alt="PennyNibblers Logo" class="app-logo-hero" />
     <span class="badge">LEXITECH • 100% FREE LIVE PRICING</span>
     <h1>PennyNibblers</h1>
-    <p class="sub">Real-time local shelf prices, live weekly sales, and direct store product links—strictly within your budget.</p>
+    <p class="sub">Real-time local shelf prices, live weekly sales, and custom family meal plans—strictly within your budget.</p>
   </div>
   <div class="panel">
     <div class="inputs">
@@ -134,6 +134,7 @@
         <select id="days">
           <option value="3">3 Dinners</option>
           <option value="5" selected>5 Dinners</option>
+          <option value="7">7 Dinners</option>
         </select>
       </div>
       <div>
@@ -145,7 +146,106 @@
           <option value="8">7+ People</option>
         </select>
       </div>
+      <div>
+        <label>What Does Your Family Eat?</label>
+        <select id="diet">
+          <option value="anything" selected>We Eat Anything</option>
+          <option value="kid_friendly">Kid-Friendly Favorites</option>
+          <option value="no_pork_beef">Poultry &amp; Fish Only (No Pork/Beef)</option>
+          <option value="pescatarian">Pescatarian (Fish &amp; Seafood Only)</option>
+          <option value="vegetarian">Vegetarian (Meatless)</option>
+        </select>
+      </div>
     </div>
-    <button class="btn-go" id="run-btn">Pull Live Local Prices &amp; Build List</button>
+    <button type="button" class="btn-go" id="run-btn">Pull Live Local Prices &amp; Build List</button>
     <p id="err-box" style="color:#f43f5e;margin-top:12px;font-weight:600;display:none;"></p>
   </div>
+  <div id="output" style="display:none;">
+    <div class="panel">
+      <div style="font-size:0.82rem;color:#a3e635;font-weight:700;margin-bottom:8px;" id="store-info"></div>
+      <div class="totals">
+        <div>
+          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT LIVE CART TOTAL</div>
+          <div class="big-price" id="exact-total">$0.00</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT CASH REMAINING</div>
+          <div class="big-price" id="exact-left" style="color:#38bdf8;">$0.00</div>
+        </div>
+      </div>
+      <div id="meals-box"></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="font-size:1.15rem;" id="cart-title">Verified Local Store Items</h2>
+        <span style="font-size:0.78rem;color:#9aa4b6;">Tap row to check off</span>
+      </div>
+      <div id="cart-box"></div>
+    </div>
+  </div>
+<script>
+document.getElementById("run-btn").addEventListener("click", async function() {
+  var btn = document.getElementById("run-btn");
+  var errBox = document.getElementById("err-box");
+  errBox.style.display = "none";
+  btn.disabled = true;
+  btn.textContent = "Scanning Live Store Shelf Prices...";
+
+  try {
+    var payload = {
+      budget: document.getElementById("budget").value,
+      zip_code: document.getElementById("zip").value,
+      days: document.getElementById("days").value,
+      people: document.getElementById("people").value,
+      diet: document.getElementById("diet").value
+    };
+    var res = await fetch("/api/build-cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to fetch live store data.");
+    }
+
+    document.getElementById("store-info").textContent = "LOCKED TO STORE: " + data.store.name + " (" + data.store.address + ")";
+    document.getElementById("exact-total").textContent = "$" + data.exact_total.toFixed(2);
+    document.getElementById("exact-left").textContent = "$" + data.remaining.toFixed(2);
+    document.getElementById("cart-title").textContent = "Exact Shopping List (" + data.cart.length + " Verified Items)";
+
+    var mealRows = data.meals.map(function(m) {
+      return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+        '<strong>Day ' + m.day + ': ' + m.name + '</strong>' +
+        '<div style="font-size:0.84rem;color:#9aa4b6;">' + m.desc + '</div></div>';
+    });
+    document.getElementById("meals-box").innerHTML = mealRows.join("");
+
+    var cartRows = data.cart.map(function(it) {
+      var saleTag = it.on_sale ? '<span class="sale-pill">WEEKLY SALE</span>' : '';
+      var qtyText = it.qty > 1 ? (it.qty + 'x ') : '';
+      return '<div class="item-row">' +
+        '<div><strong>' + qtyText + it.title + '</strong>' + saleTag +
+        '<div style="font-size:0.78rem;color:#9aa4b6;">' + it.size + ' ($' + it.unit_price.toFixed(2) + ' ea) • Aisle: ' + it.aisle + ' (' + it.for_day + ')</div>' +
+        '<a class="store-link" href="' + it.url + '" target="_blank" rel="noopener noreferrer">View Exact Product &amp; Price at Store &rarr;</a></div>' +
+        '<div style="font-weight:800;font-size:1.1rem;color:#a3e635;">$' + it.price.toFixed(2) + '</div></div>';
+    });
+    document.getElementById("cart-box").innerHTML = cartRows.join("");
+    document.getElementById("output").style.display = "block";
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Pull Live Local Prices & Build List";
+  }
+});
+
+document.getElementById("cart-box").addEventListener("click", function(e) {
+  if (e.target.tagName === "A") return;
+  var row = e.target.closest(".item-row");
+  if (row) row.classList.toggle("checked");
+});
+</script>
+</body>
+</html>
