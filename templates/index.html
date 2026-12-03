@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PennyNibblers by LEXITECH — Real-Time Exact Budget Grocery Builder</title>
+  <link rel="icon" type="image/png" href="/pennynibblers-logo.png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -46,7 +47,7 @@
     }
     .inputs {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 14px;
       margin-bottom: 16px;
     }
@@ -135,83 +136,16 @@
           <option value="5" selected>5 Dinners</option>
         </select>
       </div>
+      <div>
+        <label>People Feeding</label>
+        <select id="people">
+          <option value="2">1–2 People</option>
+          <option value="4" selected>3–4 People</option>
+          <option value="6">5–6 People</option>
+          <option value="8">7+ People</option>
+        </select>
+      </div>
     </div>
     <button class="btn-go" id="run-btn">Pull Live Local Prices &amp; Build List</button>
     <p id="err-box" style="color:#f43f5e;margin-top:12px;font-weight:600;display:none;"></p>
   </div>
-  <div id="output" style="display:none;">
-    <div class="panel">
-      <div style="font-size:0.82rem;color:#a3e635;font-weight:700;margin-bottom:8px;" id="store-info"></div>
-      <div class="totals">
-        <div>
-          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT LIVE CART TOTAL</div>
-          <div class="big-price" id="exact-total">$0.00</div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.75rem;color:#9aa4b6;">EXACT CASH REMAINING</div>
-          <div class="big-price" id="exact-left" style="color:#38bdf8;">$0.00</div>
-        </div>
-      </div>
-      <div id="meals-box"></div>
-    </div>
-    <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="font-size:1.15rem;" id="cart-title">Verified Local Store Items</h2>
-        <span style="font-size:0.78rem;color:#9aa4b6;">Tap row to check off</span>
-      </div>
-      <div id="cart-box"></div>
-    </div>
-  </div>
-<script>
-document.getElementById("run-btn").addEventListener("click", async () => {
-  const btn = document.getElementById("run-btn");
-  const errBox = document.getElementById("err-box");
-  errBox.style.display = "none";
-  btn.disabled = true;
-  btn.textContent = "Scanning Live Store Shelf Prices...";
-
-  try {
-    const res = await fetch("/api/build-cart", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        budget: document.getElementById("budget").value,
-        zip_code: document.getElementById("zip").value,
-        days: document.getElementById("days").value
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Failed to fetch live store data.");
-
-    document.getElementById("store-info").textContent = "LOCKED TO STORE: " + data.store.name + " (" + data.store.address + ")";
-    document.getElementById("exact-total").textContent = "$" + data.exact_total.toFixed(2);
-    document.getElementById("exact-left").textContent = "$" + data.remaining.toFixed(2);
-    document.getElementById("cart-title").textContent = "Exact Shopping List (" + data.cart.length + " Verified Items)";
-
-    document.getElementById("meals-box").innerHTML = data.meals.map(m =>
-      '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
-      '<strong>Day ' + m.day + ': ' + m.name + '</strong>' +
-      '<div style="font-size:0.84rem;color:#9aa4b6;">' + m.desc + '</div></div>'
-    ).join("");
-
-    document.getElementById("cart-box").innerHTML = data.cart.map(it =>
-      '<div class="item-row" onclick="this.classList.toggle(\'checked\')">' +
-      '<div><strong>' + it.title + '</strong>' +
-      (it.on_sale ? '<span class="sale-pill">WEEKLY SALE</span>' : '') +
-      '<div style="font-size:0.78rem;color:#9aa4b6;">' + it.size + ' • Aisle: ' + it.aisle + ' (' + it.for_day + ')</div>' +
-      '<a class="store-link" href="' + it.url + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">View Exact Product &amp; Price at Store &rarr;</a></div>' +
-      '<div style="font-weight:800;font-size:1.1rem;color:#a3e635;">$' + it.price.toFixed(2) + '</div></div>'
-    ).join("");
-
-    document.getElementById("output").style.display = "block";
-  } catch (err) {
-    errBox.textContent = err.message;
-    errBox.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Pull Live Local Prices & Build List";
-  }
-});
-</script>
-</body>
-</html>
