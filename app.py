@@ -227,9 +227,12 @@ def index():
 def build_plan():
     payload = request.get_json(silent=True) or {}
     try:
-        budget = float(payload.get("budget", 100))
+        raw_budget = float(payload.get("budget", 100))
     except (TypeError, ValueError):
-        budget = 100.0
+        raw_budget = 100.0
+    tax_cushion = bool(payload.get("tax_cushion", False))
+    spend_limit = round(raw_budget / 1.07, 2) if tax_cushion else round(raw_budget, 2)
+
     zip_code = str(payload.get("zip", "45662")).strip() or "45662"
     days = int(payload.get("days", 5))
     size_key = payload.get("size", "3-4")
@@ -269,7 +272,7 @@ def build_plan():
 
         affordable_qty = 0
         for _ in range(qty_needed):
-            if running_total + unit_price <= budget:
+            if running_total + unit_price <= spend_limit:
                 running_total = round(running_total + unit_price, 2)
                 affordable_qty += 1
         if affordable_qty > 0:
@@ -282,12 +285,16 @@ def build_plan():
                 "url": store_meta["search"] + requests.utils.quote(item["query"]),
             })
 
+    est_tax = round(running_total * 0.07, 2) if tax_cushion else 0.0
+    final_total = round(running_total + est_tax, 2)
+
     return jsonify({
         "ok": True,
         "store": store_info,
-        "budget": round(budget, 2),
-        "total": round(running_total, 2),
-        "remaining": round(max(0.0, budget - running_total), 2),
+        "budget": round(raw_budget, 2),
+        "total": final_total,
+        "tax_included": est_tax,
+        "remaining": round(max(0.0, raw_budget - final_total), 2),
         "items": cart,
         "meals": menu_data["meals"][:days],
     })
