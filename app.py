@@ -208,12 +208,15 @@ def lookup_kroger_item(query, location_id, token):
                 promo = price_obj.get("promo", 0) or 0
                 regular = price_obj.get("regular", 0) or 0
                 price = promo if promo > 0 else regular
+                page_uri = prod.get("productPageURI", "")
+                direct_url = f"https://kroger.com{page_uri}" if page_uri.startswith("/") else ""
                 if price > 0:
                     return {
                         "title": prod.get("description", query.title()),
                         "price": round(float(price), 2),
                         "on_sale": promo > 0 and promo < regular,
                         "regular": round(float(regular), 2),
+                        "url": direct_url,
                     }
     except Exception:
         pass
@@ -269,6 +272,8 @@ def build_plan():
         unit_price = round(base_price * store_meta["mult"], 2)
         title = live["title"] if (live and store_key == "kroger") else item["name"]
         on_sale = bool(live["on_sale"]) if (live and store_key == "kroger") else False
+        fallback_url = store_meta["search"] + requests.utils.quote(item["query"])
+        item_url = (live["url"] or fallback_url) if (live and store_key == "kroger") else fallback_url
 
         affordable_qty = 0
         for _ in range(qty_needed):
@@ -282,7 +287,7 @@ def build_plan():
                 "unit_price": unit_price,
                 "line_total": round(unit_price * affordable_qty, 2),
                 "on_sale": on_sale,
-                "url": store_meta["search"] + requests.utils.quote(item["query"]),
+                "url": item_url,
             })
 
     est_tax = round(running_total * 0.07, 2) if tax_cushion else 0.0
