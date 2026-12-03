@@ -1,6 +1,7 @@
 import os
 import time
 import base64
+from urllib.parse import urlencode, urlunsplit
 import requests
 from flask import Flask, render_template, request, jsonify
 
@@ -8,20 +9,20 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 
 KROGER_CLIENT_ID = os.environ.get("KROGER_CLIENT_ID", "").strip()
 KROGER_CLIENT_SECRET = os.environ.get("KROGER_CLIENT_SECRET", "").strip()
-KROGER_BASE = "https://kroger.com"
+KROGER_HOST = "://kroger.com"
 HTTP_HEADERS = {"User-Agent": "PennyNibblers/1.0 (LexiTech Studio)"}
 
 _token_cache = {"token": None, "expires_at": 0, "last_err": ""}
 
 STORE_CONFIG = {
-    "kroger": {"label": "Kroger / Affiliate", "mult": 1.00},
-    "walmart": {"label": "Walmart", "mult": 0.94},
-    "aldi": {"label": "Aldi", "mult": 0.86},
-    "target": {"label": "Target", "mult": 1.03},
-    "meijer": {"label": "Meijer", "mult": 0.98},
-    "publix": {"label": "Publix", "mult": 1.08},
-    "heb": {"label": "H-E-B", "mult": 0.95},
-    "savealot": {"label": "Save A Lot", "mult": 0.88},
+    "kroger": {"label": "Kroger / Affiliate", "mult": 1.00, "host": "://kroger.com", "path": "/search", "param": "query"},
+    "walmart": {"label": "Walmart", "mult": 0.94, "host": "://walmart.com", "path": "/search", "param": "q"},
+    "aldi": {"label": "Aldi", "mult": 0.86, "host": "www.aldi.us", "path": "/results", "param": "q"},
+    "target": {"label": "Target", "mult": 1.03, "host": "://target.com", "path": "/s", "param": "searchTerm"},
+    "meijer": {"label": "Meijer", "mult": 0.98, "host": "://meijer.com", "path": "/shopping/search.html", "param": "text"},
+    "publix": {"label": "Publix", "mult": 1.08, "host": "://publix.com", "path": "/shop/search", "param": "q"},
+    "heb": {"label": "H-E-B", "mult": 0.95, "host": "://heb.com", "path": "/search/", "param": "q"},
+    "savealot": {"label": "Save A Lot", "mult": 0.88, "host": "savealot.com", "path": "/search", "param": "q"},
 }
 
 SIZE_MULTIPLIER = {"1-2": 1.0, "3-4": 1.6, "5-6": 2.2, "7+": 3.0}
@@ -143,6 +144,11 @@ DIET_MENUS = {
         ],
     },
 }
+def kroger_url(path, params=None):
+    q = urlencode(params) if params else ""
+    return urlunsplit(("https", KROGER_HOST, path, q, ""))
+
+
 def get_kroger_token():
     if _token_cache["token"] and time.time() < _token_cache["expires_at"]:
         return _token_cache["token"]
@@ -153,7 +159,7 @@ def get_kroger_token():
     headers = {**HTTP_HEADERS, "Authorization": f"Basic {creds}", "Content-Type": "application/x-www-form-urlencoded"}
     try:
         res = requests.post(
-            f"{KROGER_BASE}/connect/oauth2/token",
+            kroger_url("/v1/connect/oauth2/token"),
             headers=headers,
             data={"grant_type": "client_credentials", "scope": "product.compact"},
             timeout=10,
@@ -176,7 +182,7 @@ def find_kroger_location(zip_code, token):
     headers = {**HTTP_HEADERS, "Authorization": f"Bearer {token}", "Accept": "application/json"}
     try:
         res = requests.get(
-            f"{KROGER_BASE}/locations",
+            kroger_url("/v1/locations"),
             headers=headers,
             params={"filter.zipCode.near": zip_code, "filter.limit": 1},
             timeout=10,
@@ -202,7 +208,7 @@ def lookup_kroger_item(query, location_id, token):
     headers = {**HTTP_HEADERS, "Authorization": f"Bearer {token}", "Accept": "application/json"}
     try:
         res = requests.get(
-            f"{KROGER_BASE}/products",
+            kroger_url("/v1/products"),
             headers=headers,
             params={"filter.term": query, "filter.locationId": location_id, "filter.limit": 1},
             timeout=10,
@@ -279,6 +285,11 @@ def build_plan():
         title = live["title"] if (live and store_key == "kroger") else item["name"]
         on_sale = bool(live["on_sale"]) if (live and store_key == "kroger") else False
         page_uri = live["page_uri"] if (live and store_key == "kroger") else ""
+        q_str = urlencode({store_meta["param"]: item["query"]})
+        if page_uri:
+            item_url = urlunsplit(("https", "://kroger.com", page_uri, "", ""))
+        else:
+            item_url = urlunsplit(("https", store_meta["host"], store_meta["path"], q_str, ""))
 
         affordable_qty = 0
         for _ in range(qty_needed):
@@ -294,6 +305,7 @@ def build_plan():
                 "line_total": round(unit_price * affordable_qty, 2),
                 "on_sale": on_sale,
                 "page_uri": page_uri,
+                "url": item_url,
             })
 
     est_tax = round(running_total * 0.07, 2) if tax_cushion else 0.0
