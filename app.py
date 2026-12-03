@@ -1,4 +1,4 @@
-import update_ui.py
+import update_ui
 import os
 import time
 import random
