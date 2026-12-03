@@ -1,4 +1,3 @@
-import make_html
 import os
 import time
 import random
@@ -184,10 +183,18 @@ def build_plan():
                     "name": info["name"],
                     "query": query,
                     "qty": scale,
+                    "each": unit_val,
+                    "unit": unit_val,
                     "unit_price": unit_val,
+                    "item_price": unit_val,
+                    "price_each": unit_val,
+                    "cost": line_cost,
                     "subtotal": line_cost,
+                    "line_total": line_cost,
+                    "total": line_cost,
                     "price": line_cost,
                     "url": info["url"],
+                    "product_url": info["url"],
                     "live": info["live"],
                 })
 
