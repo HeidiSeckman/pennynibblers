@@ -1,7 +1,6 @@
 import os
 import time
 import base64
-from urllib.parse import quote_plus
 import requests
 from flask import Flask, render_template, request, jsonify
 
@@ -15,14 +14,14 @@ HTTP_HEADERS = {"User-Agent": "PennyNibblers/1.0 (LexiTech Studio)"}
 _token_cache = {"token": None, "expires_at": 0, "last_err": ""}
 
 STORE_CONFIG = {
-    "kroger": {"label": "Kroger / Affiliate", "mult": 1.00, "search": "https://kroger.com"},
-    "walmart": {"label": "Walmart", "mult": 0.94, "search": "https://walmart.com"},
-    "aldi": {"label": "Aldi", "mult": 0.86, "search": "https://aldi.us"},
-    "target": {"label": "Target", "mult": 1.03, "search": "https://target.com"},
-    "meijer": {"label": "Meijer", "mult": 0.98, "search": "https://meijer.com"},
-    "publix": {"label": "Publix", "mult": 1.08, "search": "https://publix.com"},
-    "heb": {"label": "H-E-B", "mult": 0.95, "search": "https://heb.com"},
-    "savealot": {"label": "Save A Lot", "mult": 0.88, "search": "https://savealot.com"},
+    "kroger": {"label": "Kroger / Affiliate", "mult": 1.00},
+    "walmart": {"label": "Walmart", "mult": 0.94},
+    "aldi": {"label": "Aldi", "mult": 0.86},
+    "target": {"label": "Target", "mult": 1.03},
+    "meijer": {"label": "Meijer", "mult": 0.98},
+    "publix": {"label": "Publix", "mult": 1.08},
+    "heb": {"label": "H-E-B", "mult": 0.95},
+    "savealot": {"label": "Save A Lot", "mult": 0.88},
 }
 
 SIZE_MULTIPLIER = {"1-2": 1.0, "3-4": 1.6, "5-6": 2.2, "7+": 3.0}
@@ -217,13 +216,12 @@ def lookup_kroger_item(query, location_id, token):
                 regular = price_obj.get("regular", 0) or 0
                 price = promo if promo > 0 else regular
                 page_uri = prod.get("productPageURI", "")
-                direct_url = f"https://kroger.com{page_uri}" if page_uri.startswith("/") else ""
                 if price > 0:
                     return {
                         "title": prod.get("description", query.title()),
                         "price": round(float(price), 2),
                         "on_sale": promo > 0 and promo < regular,
-                        "url": direct_url,
+                        "page_uri": page_uri if page_uri.startswith("/") else "",
                     }
     except Exception:
         pass
@@ -280,12 +278,7 @@ def build_plan():
         unit_price = round(base_price * store_meta["mult"], 2)
         title = live["title"] if (live and store_key == "kroger") else item["name"]
         on_sale = bool(live["on_sale"]) if (live and store_key == "kroger") else False
-
-        base_search = store_meta["search"]
-        if "kroger.com" in base_search and "/search" not in base_search:
-            base_search = "https://kroger.com"
-        search_url = base_search + quote_plus(item["query"])
-        item_url = (live["url"] or search_url) if (live and store_key == "kroger") else search_url
+        page_uri = live["page_uri"] if (live and store_key == "kroger") else ""
 
         affordable_qty = 0
         for _ in range(qty_needed):
@@ -295,11 +288,12 @@ def build_plan():
         if affordable_qty > 0:
             cart.append({
                 "name": title,
+                "query": item["query"],
                 "qty": affordable_qty,
                 "unit_price": unit_price,
                 "line_total": round(unit_price * affordable_qty, 2),
                 "on_sale": on_sale,
-                "url": item_url,
+                "page_uri": page_uri,
             })
 
     est_tax = round(running_total * 0.07, 2) if tax_cushion else 0.0
