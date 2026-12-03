@@ -1,5 +1,4 @@
 import os
-import math
 import time
 import random
 import requests
@@ -173,7 +172,8 @@ def build_plan():
             if query in seen_queries:
                 continue
             info = lookup_live_item(store_key, query, zip_code, base_price, k_token, k_loc)
-            line_cost = round(info["price"] * scale, 2)
+            unit_val = round(info["price"], 2)
+            line_cost = round(unit_val * scale, 2)
             if running_total + line_cost <= spend_cap:
                 seen_queries[query] = True
                 running_total = round(running_total + line_cost, 2)
@@ -183,6 +183,8 @@ def build_plan():
                     "name": info["name"],
                     "query": query,
                     "qty": scale,
+                    "unit_price": unit_val,
+                    "subtotal": line_cost,
                     "price": line_cost,
                     "url": info["url"],
                     "live": info["live"],
