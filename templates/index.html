@@ -1,131 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PennyNibblers by LEXITECH — Real-Time Exact Budget Grocery Builder</title>
-  <link rel="icon" type="image/png" href="/pennynibblers-logo.png" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #06070a;
-      color: #f4f6fb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 24px 16px 60px;
-      max-width: 820px;
-      margin: 0 auto;
-    }
-    .header { text-align: center; margin-bottom: 24px; }
-    .app-logo-hero {
-      width: 112px;
-      height: 112px;
-      border-radius: 26px;
-      margin: 0 auto 12px;
-      display: block;
-      border: 1px solid rgba(163, 230, 53, 0.45);
-      box-shadow: 0 0 32px rgba(163, 230, 53, 0.25);
-    }
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      background: #a3e635;
-      color: #06070a;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    h1 { font-size: 2.1rem; font-weight: 800; margin-bottom: 6px; }
-    .sub { color: #9aa4b6; font-size: 0.95rem; }
-    .panel {
-      background: #10121b;
-      border: 1px solid rgba(163, 230, 53, 0.25);
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-    .inputs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    label { display: block; font-size: 0.78rem; color: #9aa4b6; margin-bottom: 6px; font-weight: 700; }
-    input, select {
-      width: 100%;
-      background: #08090e;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-    .btn-go {
-      width: 100%;
-      background: #a3e635;
-      color: #06070a;
-      border: none;
-      padding: 14px;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-go:disabled { opacity: 0.55; cursor: wait; }
-    .totals {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-    }
-    .big-price { font-size: 1.65rem; font-weight: 800; color: #a3e635; }
-    .item-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      cursor: pointer;
-    }
-    .item-row.checked { opacity: 0.45; text-decoration: line-through; }
-    .store-link {
-      display: inline-block;
-      margin-top: 4px;
-      font-size: 0.78rem;
-      color: #38bdf8;
-      text-decoration: none;
-      font-weight: 700;
-    }
-    .sale-pill {
-      background: #f43f5e;
-      color: #fff;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
-      margin-left: 6px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PennyNibblers — LexiTech Studio</title>
+<style>
+  :root { --bg: #030306; --card: #0b0d13; --line: #1e2433; --lime: #a3e635; --cyan: #38bdf8; --text: #f8fafc; --muted: #94a3b8; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 60px; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  .hero { text-align: center; margin-bottom: 22px; }
+  .logo { width: 96px; height: 96px; border-radius: 22px; border: 2px solid var(--lime); box-shadow: 0 0 24px rgba(163,230,53,.28); object-fit: cover; }
+  .badge { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: var(--lime); color: #030306; font-weight: 800; font-size: 11px; letter-spacing: .08em; }
+  h1 { margin: 10px 0 6px; font-size: 32px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  input, select { width: 100%; background: #121622; color: var(--text); border: 1px solid #273045; border-radius: 10px; padding: 11px 12px; font-size: 15px; font-weight: 600; }
+  .btn { width: 100%; margin-top: 16px; background: var(--lime); color: #030306; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .err { color: #f87171; font-weight: 700; font-size: 14px; margin-top: 12px; display: none; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: #121622; border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat span { display: block; font-size: 11px; color: var(--muted); }
+  .stat strong { font-size: 20px; color: var(--lime); }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: none; }
+  .sale { background: rgba(56,189,248,.16); color: var(--cyan); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; }
+  .shop-link { color: var(--cyan); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .meal { padding: 10px 12px; background: #121622; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
+</style>
 </head>
 <body>
-  <div class="header">
-    <img src="/pennynibblers-logo.png" alt="PennyNibblers Logo" class="app-logo-hero" />
-    <span class="badge">LEXITECH • 100% FREE BUDGET BUILDER</span>
+<div class="wrap">
+  <div class="hero">
+    <img src="/pennynibblers-logo.png" alt="PennyNibblers" class="logo" onerror="this.style.display='none'">
+    <div><span class="badge">LEXITECH &bull; 100% FREE LIVE PRICING</span></div>
     <h1>PennyNibblers</h1>
-    <p class="sub">Pick your store, budget, and family preferences—get full dinners and direct store links within your exact budget.</p>
+    <p class="sub">Real-time local shelf prices, live weekly sales, and custom family meal plans—strictly within your budget.</p>
   </div>
   <div class="panel">
-    <div class="inputs">
+    <div class="grid">
       <div>
-        <label>Pick Your Store</label>
+        <label for="budget">Exact Budget ($)</label>
+        <input id="budget" type="number" min="10" step="1" value="200">
+      </div>
+      <div>
+        <label for="zip">Your ZIP Code</label>
+        <input id="zip" type="text" maxlength="5" value="45662">
+      </div>
+      <div>
+        <label for="store">Grocery Store</label>
         <select id="store">
-          <option value="walmart" selected>Walmart</option>
-          <option value="kroger">Kroger / Fred Meyer / Ralphs</option>
+          <option value="kroger">Kroger / Affiliate</option>
+          <option value="walmart">Walmart</option>
           <option value="aldi">Aldi</option>
           <option value="target">Target</option>
           <option value="meijer">Meijer</option>
@@ -135,15 +64,7 @@
         </select>
       </div>
       <div>
-        <label>Exact Budget ($)</label>
-        <input type="number" id="budget" value="200" min="15" step="1" />
-      </div>
-      <div>
-        <label>Your ZIP Code</label>
-        <input type="text" id="zip" value="45662" maxlength="5" />
-      </div>
-      <div>
-        <label>Days Cooking</label>
+        <label for="days">Days Cooking</label>
         <select id="days">
           <option value="3">3 Dinners</option>
           <option value="5" selected>5 Dinners</option>
@@ -151,118 +72,113 @@
         </select>
       </div>
       <div>
-        <label>People Feeding</label>
-        <select id="people">
-          <option value="2">1–2 People</option>
-          <option value="4" selected>3–4 People</option>
-          <option value="6">5–6 People</option>
-          <option value="8">7+ People</option>
+        <label for="size">People Feeding</label>
+        <select id="size">
+          <option value="1-2">1–2 People</option>
+          <option value="3-4">3–4 People</option>
+          <option value="5-6" selected>5–6 People</option>
+          <option value="7+">7+ People</option>
         </select>
       </div>
       <div>
-        <label>What Does Your Family Eat?</label>
+        <label for="diet">What Does Your Family Eat?</label>
         <select id="diet">
           <option value="anything" selected>We Eat Anything</option>
-          <option value="kid_friendly">Kid-Friendly Favorites</option>
-          <option value="no_pork_beef">Poultry &amp; Fish Only (No Pork/Beef)</option>
-          <option value="pescatarian">Pescatarian (Fish &amp; Seafood Only)</option>
-          <option value="vegetarian">Vegetarian (Meatless)</option>
+          <option value="kid_friendly">Kid-Friendly</option>
+          <option value="no_pork_beef">No Pork / Beef</option>
+          <option value="pescatarian">Pescatarian</option>
+          <option value="vegetarian">Vegetarian</option>
         </select>
       </div>
     </div>
-    <button type="button" class="btn-go" id="run-btn">Build My Store List &amp; Meal Plan</button>
-    <p id="err-box" style="color:#f43f5e;margin-top:12px;font-weight:600;display:none;"></p>
+    <button id="goBtn" class="btn" onclick="runBuilder()">Pull Live Local Prices &amp; Build List</button>
+    <div id="errBox" class="err"></div>
   </div>
-  <div id="output" style="display:none;">
+
+  <div id="results" style="display:none;">
     <div class="panel">
-      <div style="font-size:0.82rem;color:#a3e635;font-weight:700;margin-bottom:8px;" id="store-info"></div>
-      <div class="totals">
-        <div>
-          <div style="font-size:0.75rem;color:#9aa4b6;" id="total-label">CART TOTAL</div>
-          <div class="big-price" id="exact-total">$0.00</div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.75rem;color:#9aa4b6;">BUDGET REMAINING</div>
-          <div class="big-price" id="exact-left" style="color:#38bdf8;">$0.00</div>
-        </div>
+      <div id="storeTitle" style="font-weight:800; font-size:17px; color:#a3e635;"></div>
+      <div id="storeAddr" style="font-size:13px; color:#94a3b8; margin-top:2px;"></div>
+      <div class="stats">
+        <div class="stat"><span>YOUR BUDGET</span><strong id="stBudget">$0</strong></div>
+        <div class="stat"><span>CART TOTAL</span><strong id="stTotal">$0</strong></div>
+        <div class="stat"><span>UNDER BUDGET</span><strong id="stLeft">$0</strong></div>
       </div>
-      <div id="meals-box"></div>
     </div>
+
     <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="font-size:1.15rem;" id="cart-title">Shopping List</h2>
-        <span style="font-size:0.78rem;color:#9aa4b6;">Tap row to check off</span>
-      </div>
-      <div id="cart-box"></div>
+      <h3 style="margin:0 0 10px; font-size:16px;">Budget-Locked Grocery List</h3>
+      <div id="itemList"></div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 10px; font-size:16px;">Your Dinner Plan</h3>
+      <div id="mealList"></div>
     </div>
   </div>
+</div>
 <script>
-document.getElementById("run-btn").addEventListener("click", async function() {
-  var btn = document.getElementById("run-btn");
-  var errBox = document.getElementById("err-box");
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, function(m) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];
+  });
+}
+
+async function runBuilder() {
+  var btn = document.getElementById("goBtn");
+  var errBox = document.getElementById("errBox");
+  var results = document.getElementById("results");
   errBox.style.display = "none";
   btn.disabled = true;
-  btn.textContent = "Building Your Custom Store List...";
+  btn.textContent = "Pulling Live Store Prices...";
 
   try {
-    var payload = {
-      store: document.getElementById("store").value,
-      budget: document.getElementById("budget").value,
-      zip_code: document.getElementById("zip").value,
-      days: document.getElementById("days").value,
-      people: document.getElementById("people").value,
-      diet: document.getElementById("diet").value
-    };
-    var res = await fetch("/api/build-cart", {
+    var res = await fetch("/api/build", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        budget: document.getElementById("budget").value,
+        zip: document.getElementById("zip").value,
+        store: document.getElementById("store").value,
+        days: document.getElementById("days").value,
+        size: document.getElementById("size").value,
+        diet: document.getElementById("diet").value
+      })
     });
-    var rawText = await res.text();
-    var data = JSON.parse(rawText);
-    if (!res.ok) {
-      throw new Error(data.error || "Could not build list.");
+    var data = await res.json();
+    if (!res.ok || !data || !data.store) {
+      throw new Error((data && data.error) || "Could not load store prices. Try again.");
     }
 
-    document.getElementById("store-info").textContent = data.store_banner;
-    document.getElementById("total-label").textContent = data.is_live_api ? "EXACT LIVE STORE TOTAL" : "ESTIMATED STORE TOTAL";
-    document.getElementById("exact-total").textContent = "$" + data.exact_total.toFixed(2);
-    document.getElementById("exact-left").textContent = "$" + data.remaining.toFixed(2);
-    document.getElementById("cart-title").textContent = data.store_label + " Shopping List (" + data.cart.length + " Items)";
+    document.getElementById("storeTitle").textContent = data.store.name || "Local Store";
+    document.getElementById("storeAddr").textContent = (data.store.address || "") + " • " + (data.store.mode || "");
+    document.getElementById("stBudget").textContent = "$" + Number(data.budget || 0).toFixed(2);
+    document.getElementById("stTotal").textContent = "$" + Number(data.total || 0).toFixed(2);
+    document.getElementById("stLeft").textContent = "$" + Number(data.remaining || 0).toFixed(2);
 
-    var mealRows = data.meals.map(function(m) {
-      return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
-        '<strong>Day ' + m.day + ': ' + m.name + '</strong>' +
-        '<div style="font-size:0.84rem;color:#9aa4b6;">' + m.desc + '</div></div>';
+    var items = Array.isArray(data.items) ? data.items : [];
+    var itemRows = items.map(function(it) {
+      var saleTag = it.on_sale ? '<span class="sale">WEEKLY SALE</span>' : '';
+      return '<div class="item"><div><strong>' + esc(it.qty) + 'x ' + esc(it.name) + '</strong>' + saleTag +
+        '<div style="font-size:12px;color:#94a3b8;">$' + Number(it.unit_price).toFixed(2) + ' each &bull; Subtotal $' + Number(it.line_total).toFixed(2) + '</div></div>' +
+        '<a class="shop-link" href="' + esc(it.url) + '" target="_blank" rel="noopener">View Item &rarr;</a></div>';
     });
-    document.getElementById("meals-box").innerHTML = mealRows.join("");
+    document.getElementById("itemList").innerHTML = itemRows.join("") || "<p style='color:#94a3b8;'>Increase budget slightly to fit items.</p>";
 
-    var cartRows = data.cart.map(function(it) {
-      var saleTag = it.on_sale ? '<span class="sale-pill">WEEKLY SALE</span>' : '';
-      var qtyText = it.qty > 1 ? (it.qty + 'x ') : '';
-      return '<div class="item-row">' +
-        '<div><strong>' + qtyText + it.title + '</strong>' + saleTag +
-        '<div style="font-size:0.78rem;color:#9aa4b6;">' + it.size + ' ($' + it.unit_price.toFixed(2) + ' ea) • Aisle: ' + it.aisle + ' (' + it.for_day + ')</div>' +
-        '<a class="store-link" href="' + it.url + '" target="_blank" rel="noopener noreferrer">Open Item at ' + data.store_label + ' &rarr;</a></div>' +
-        '<div style="font-weight:800;font-size:1.1rem;color:#a3e635;">$' + it.price.toFixed(2) + '</div></div>';
+    var meals = Array.isArray(data.meals) ? data.meals : [];
+    var mealRows = meals.map(function(m, idx) {
+      return '<div class="meal"><strong>Dinner ' + (idx + 1) + ':</strong> ' + esc(m) + '</div>';
     });
-    document.getElementById("cart-box").innerHTML = cartRows.join("");
-    document.getElementById("output").style.display = "block";
-  } catch (err) {
-    errBox.textContent = err.message;
+    document.getElementById("mealList").innerHTML = mealRows.join("");
+    results.style.display = "block";
+  } catch (e) {
+    errBox.textContent = e.message || "Something went wrong.";
     errBox.style.display = "block";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Build My Store List & Meal Plan";
+    btn.textContent = "Pull Live Local Prices & Build List";
   }
-});
-
-document.getElementById("cart-box").addEventListener("click", function(e) {
-  if (e.target.tagName === "A") return;
-  var row = e.target.closest(".item-row");
-  if (row) row.classList.toggle("checked");
-});
+}
 </script>
 </body>
 </html>
-
