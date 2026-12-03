@@ -133,17 +133,16 @@ def lookup_exact_product(token, location_id, term):
         exact_price = promo if (promo > 0 and promo < regular) else regular
         if exact_price <= 0:
             continue
-        if best is None or exact_price < best["price"]:
+        if best is None or exact_price < best["unit_price"]:
             upc = p.get("upc", "")
             best = {
                 "title": p.get("description", term),
                 "size": items[0].get("size", ""),
-                "price": round(float(exact_price), 2),
+                "unit_price": round(float(exact_price), 2),
                 "on_sale": promo > 0 and promo < regular,
                 "url": f"https://kroger.com{upc}" if upc else f"https://kroger.com{requests.utils.quote(term)}"
             }
     return best
-
 @app.route("/")
 def home():
     return render_template("index.html")
@@ -154,6 +153,8 @@ def build_cart():
     budget = float(data.get("budget", 200))
     zip_code = str(data.get("zip_code", "45662")).strip()
     days = int(data.get("days", 5))
+    people = int(data.get("people", 4))
+    qty_needed = 1 if people <= 3 else (2 if people <= 6 else 3)
 
     token = get_kroger_token()
     if not token:
@@ -173,17 +174,28 @@ def build_cart():
             prod = lookup_exact_product(token, store["locationId"], req_item["query"])
             if not prod:
                 continue
-            if round(running_total + prod["price"], 2) <= round(budget, 2):
+            item_total = round(prod["unit_price"] * qty_needed, 2)
+            if round(running_total + item_total, 2) <= round(budget, 2):
+                prod["qty"] = qty_needed
+                prod["price"] = item_total
                 prod["aisle"] = req_item["aisle"]
                 prod["for_day"] = f"Day {meal['day']}"
                 cart.append(prod)
-                running_total = round(running_total + prod["price"], 2)
+                running_total = round(running_total + item_total, 2)
+            elif round(running_total + prod["unit_price"], 2) <= round(budget, 2):
+                prod["qty"] = 1
+                prod["price"] = prod["unit_price"]
+                prod["aisle"] = req_item["aisle"]
+                prod["for_day"] = f"Day {meal['day']}"
+                cart.append(prod)
+                running_total = round(running_total + prod["unit_price"], 2)
             else:
                 skipped.append(prod["title"])
 
     cart.sort(key=lambda x: x["aisle"])
     return jsonify({
         "store": store,
+        "people": people,
         "meals": selected_meals,
         "cart": cart,
         "exact_total": running_total,
