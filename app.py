@@ -1,3 +1,4 @@
+import fix_html
 import os
 import time
 import random
