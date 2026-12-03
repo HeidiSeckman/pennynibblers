@@ -280,7 +280,11 @@ def build_plan():
         unit_price = round(base_price * store_meta["mult"], 2)
         title = live["title"] if (live and store_key == "kroger") else item["name"]
         on_sale = bool(live["on_sale"]) if (live and store_key == "kroger") else False
-        search_url = store_meta["search"] + quote_plus(item["query"])
+
+        base_search = store_meta["search"]
+        if "kroger.com" in base_search and "/search" not in base_search:
+            base_search = "https://kroger.com"
+        search_url = base_search + quote_plus(item["query"])
         item_url = (live["url"] or search_url) if (live and store_key == "kroger") else search_url
 
         affordable_qty = 0
