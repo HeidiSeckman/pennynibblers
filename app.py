@@ -5,8 +5,8 @@ from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__, static_folder=".", static_url_path="")
 
-KROGER_CLIENT_ID = os.environ.get("KROGER_CLIENT_ID", "")
-KROGER_CLIENT_SECRET = os.environ.get("KROGER_CLIENT_SECRET", "")
+KROGER_CLIENT_ID = os.environ.get("KROGER_CLIENT_ID", "").strip()
+KROGER_CLIENT_SECRET = os.environ.get("KROGER_CLIENT_SECRET", "").strip()
 KROGER_AUTH_URL = "https://kroger.com"
 KROGER_BASE_URL = "https://kroger.com"
 
@@ -59,21 +59,23 @@ DIET_MENUS["kid_friendly"] = [
     DIET_MENUS["anything"][5],
     {"name": "Baked Chicken Drumsticks & Mashed Potatoes", "desc": "Juicy baked chicken drumsticks with creamy potatoes.", "items": [{"query": "chicken drumsticks", "aisle": "Meat"}, {"query": "russet potatoes 5 lb", "aisle": "Produce"}]}
 ]
-def get_kroger_token():
+def get_kroger_token(session):
     if not KROGER_CLIENT_ID or not KROGER_CLIENT_SECRET:
-        return None
+        return None, "Missing KROGER_CLIENT_ID or KROGER_CLIENT_SECRET in Render Environment."
     creds = f"{KROGER_CLIENT_ID}:{KROGER_CLIENT_SECRET}"
     b64_creds = base64.b64encode(creds.encode()).decode()
-    res = requests.post(
+    res = session.post(
         KROGER_AUTH_URL,
         headers={"Authorization": f"Basic {b64_creds}", "Content-Type": "application/x-www-form-urlencoded"},
         data={"grant_type": "client_credentials", "scope": "product.compact"},
         timeout=10
     )
-    return res.json().get("access_token") if res.status_code == 200 else None
+    if res.status_code == 200:
+        return res.json().get("access_token"), None
+    return None, f"Kroger Auth Error ({res.status_code}): Check Client ID & Secret in Render."
 
-def find_nearest_store(token, zip_code):
-    res = requests.get(
+def find_nearest_store(session, token, zip_code):
+    res = session.get(
         f"{KROGER_BASE_URL}/locations",
         headers={"Authorization": f"Bearer {token}"},
         params={"filter.zipCode.near": zip_code, "filter.limit": 1},
@@ -87,11 +89,11 @@ def find_nearest_store(token, zip_code):
             return {"locationId": s["locationId"], "name": s.get("name", "Local Store"), "address": f"{addr.get('addressLine1', '')}, {addr.get('city', '')}, {addr.get('state', '')}"}
     return None
 
-def lookup_exact_product(token, location_id, term):
-    res = requests.get(
+def lookup_exact_product(session, token, location_id, term):
+    res = session.get(
         f"{KROGER_BASE_URL}/products",
         headers={"Authorization": f"Bearer {token}"},
-        params={"filter.term": term, "filter.locationId": location_id, "filter.limit": 6},
+        params={"filter.term": term, "filter.locationId": location_id, "filter.limit": 5},
         timeout=10
     )
     if res.status_code != 200:
@@ -124,44 +126,47 @@ def home():
 
 @app.route("/api/build-cart", methods=["POST"])
 def build_cart():
-    data = request.get_json(silent=True) or {}
-    budget = float(data.get("budget", 200))
-    zip_code = str(data.get("zip_code", "45662")).strip()
-    days = int(data.get("days", 5))
-    people = int(data.get("people", 4))
-    diet = str(data.get("diet", "anything"))
-    qty_needed = 1 if people <= 3 else (2 if people <= 6 else 3)
+    try:
+        data = request.get_json(silent=True) or {}
+        budget = float(data.get("budget", 200))
+        zip_code = str(data.get("zip_code", "45662")).strip()
+        days = int(data.get("days", 5))
+        people = int(data.get("people", 4))
+        diet = str(data.get("diet", "anything"))
+        qty_needed = 1 if people <= 3 else (2 if people <= 6 else 3)
 
-    token = get_kroger_token()
-    if not token:
-        return jsonify({"error": "Kroger API keys not found in Render Environment Variables."}), 400
-    store = find_nearest_store(token, zip_code)
-    if not store:
-        return jsonify({"error": f"No participating store found near ZIP {zip_code}."}), 404
+        session = requests.Session()
+        token, auth_err = get_kroger_token(session)
+        if not token:
+            return jsonify({"error": auth_err}), 400
+        store = find_nearest_store(session, token, zip_code)
+        if not store:
+            return jsonify({"error": f"No Kroger-family store found near ZIP {zip_code}."}), 404
 
-    menu_pool = DIET_MENUS.get(diet, DIET_MENUS["anything"])
-    chosen = menu_pool[:days]
-    cart = []
-    running_total = 0.0
+        chosen = DIET_MENUS.get(diet, DIET_MENUS["anything"])[:days]
+        cart = []
+        running_total = 0.0
 
-    for idx, meal in enumerate(chosen, start=1):
-        for req_item in meal["items"]:
-            prod = lookup_exact_product(token, store["locationId"], req_item["query"])
-            if not prod:
-                continue
-            item_total = round(prod["unit_price"] * qty_needed, 2)
-            if round(running_total + item_total, 2) <= round(budget, 2):
-                prod.update({"qty": qty_needed, "price": item_total, "aisle": req_item["aisle"], "for_day": f"Day {idx}"})
-                cart.append(prod)
-                running_total = round(running_total + item_total, 2)
-            elif round(running_total + prod["unit_price"], 2) <= round(budget, 2):
-                prod.update({"qty": 1, "price": prod["unit_price"], "aisle": req_item["aisle"], "for_day": f"Day {idx}"})
-                cart.append(prod)
-                running_total = round(running_total + prod["unit_price"], 2)
+        for idx, meal in enumerate(chosen, start=1):
+            for req_item in meal["items"]:
+                prod = lookup_exact_product(session, token, store["locationId"], req_item["query"])
+                if not prod:
+                    continue
+                item_total = round(prod["unit_price"] * qty_needed, 2)
+                if round(running_total + item_total, 2) <= round(budget, 2):
+                    prod.update({"qty": qty_needed, "price": item_total, "aisle": req_item["aisle"], "for_day": f"Day {idx}"})
+                    cart.append(prod)
+                    running_total = round(running_total + item_total, 2)
+                elif round(running_total + prod["unit_price"], 2) <= round(budget, 2):
+                    prod.update({"qty": 1, "price": prod["unit_price"], "aisle": req_item["aisle"], "for_day": f"Day {idx}"})
+                    cart.append(prod)
+                    running_total = round(running_total + prod["unit_price"], 2)
 
-    cart.sort(key=lambda x: x["aisle"])
-    meals_out = [{"day": i + 1, "name": m["name"], "desc": m["desc"]} for i, m in enumerate(chosen)]
-    return jsonify({"store": store, "meals": meals_out, "cart": cart, "exact_total": running_total, "remaining": round(budget - running_total, 2)})
+        cart.sort(key=lambda x: x["aisle"])
+        meals_out = [{"day": i + 1, "name": m["name"], "desc": m["desc"]} for i, m in enumerate(chosen)]
+        return jsonify({"store": store, "meals": meals_out, "cart": cart, "exact_total": running_total, "remaining": round(budget - running_total, 2)})
+    except Exception as exc:
+        return jsonify({"error": f"Server error: {str(exc)}"}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
