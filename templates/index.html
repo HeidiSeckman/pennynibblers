@@ -1,237 +1,203 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PennyNibblers — LexiTech Studio</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PennyNibblers — LexiTech Studio</title>
+<style>
+body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#09090b; color:#f4f4f5; }
+.wrap { max-width:720px; margin:0 auto; padding:20px; }
+.card { background:#18181b; border:1px solid #27272a; border-radius:14px; padding:18px; margin-bottom:16px; }
+.badge { color:#a3e635; font-size:0.8rem; font-weight:700; letter-spacing:0.06em; }
+label { display:block; font-size:0.9rem; font-weight:600; margin:12px 0 6px; color:#d4d4d8; }
+input[type=number], input[type=text], select { width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff; font-size:1rem; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.btn-main { width:100%; margin-top:16px; padding:14px; border-radius:10px; border:none; background:#a3e635; color:#09090b; font-weight:800; font-size:1rem; cursor:pointer; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; margin-bottom:16px; }
+.stat-box { background:#18181b; border:1px solid #27272a; border-radius:10px; padding:12px; }
+.stat-val { font-size:1.25rem; font-weight:800; color:#a3e635; margin-top:4px; }
+</style>
 </head>
-<body style="margin:0; font-family:system-ui,-apple-system,sans-serif; background:#09090b; color:#f4f4f5; padding:20px;">
-  <main style="max-width:720px; margin:0 auto;">
-    <header style="margin-bottom:20px;">
-      <div id="brandLogo"></div>
-      <p style="color:#a3e635; font-size:0.8rem; font-weight:700; letter-spacing:0.08em; margin:8px 0 4px;">LEXITECH • 100% FREE LIVE PRICING</p>
-      <h1 style="margin:0 0 6px; font-size:2rem;">PennyNibblers</h1>
-      <p style="margin:0; color:#a1a1aa;">Real-time local shelf prices, live weekly sales, and custom family meal plans—strictly within your budget.</p>
-    </header>
-
-    <section style="background:#18181b; border:1px solid #27272a; border-radius:12px; padding:16px; display:grid; gap:12px; margin-bottom:20px;">
-      <label style="display:grid; gap:4px; font-size:0.9rem;">Exact Budget ($)
-        <input id="budgetInput" type="number" value="200" min="10" step="1" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;" />
-      </label>
-      <label style="display:grid; gap:4px; font-size:0.9rem;">Your ZIP Code
-        <input id="zipInput" type="text" value="45662" maxlength="5" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;" />
-      </label>
-      <label style="display:grid; gap:4px; font-size:0.9rem;">Grocery Store
-        <select id="storeSelect" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;">
-          <option value="kroger">Kroger / Affiliate</option>
-          <option value="walmart">Walmart</option>
-          <option value="aldi">Aldi</option>
-          <option value="target">Target</option>
-          <option value="meijer">Meijer</option>
-          <option value="publix">Publix</option>
-          <option value="heb">H-E-B</option>
-          <option value="savealot">Save A Lot</option>
-        </select>
-      </label>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <label style="display:grid; gap:4px; font-size:0.9rem;">Days Cooking
-          <select id="daysSelect" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;">
-            <option value="3">3 Dinners</option>
-            <option value="5" selected>5 Dinners</option>
-            <option value="7">7 Dinners</option>
-          </select>
-        </label>
-        <label style="display:grid; gap:4px; font-size:0.9rem;">People Feeding
-          <select id="peopleSelect" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;">
-            <option value="2">1–2 People</option>
-            <option value="4" selected>3–4 People</option>
-            <option value="6">5–6 People</option>
-            <option value="8">7+ People</option>
-          </select>
-        </label>
-      </div>
-      <label style="display:grid; gap:4px; font-size:0.9rem;">What Does Your Family Eat?
-        <select id="dietSelect" style="padding:10px; border-radius:8px; border:1px solid #3f3f46; background:#09090b; color:#fff;">
-          <option value="anything">We Eat Anything</option>
-          <option value="kid_friendly">Kid-Friendly</option>
-          <option value="no_pork_beef">No Pork / Beef</option>
-          <option value="pescatarian">Pescatarian</option>
-          <option value="vegetarian">Vegetarian</option>
-        </select>
-      </label>
-      <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem; cursor:pointer;">
-        <input id="taxToggle" type="checkbox" checked style="width:18px; height:18px; accent-color:#a3e635;" />
-        Leave 7% register tax cushion (recommended for cash budgets)
-      </label>
-      <button id="buildBtn" type="button" onclick="buildGroceryPlan()" style="padding:12px; border-radius:8px; border:none; background:#a3e635; color:#09090b; font-weight:700; font-size:1rem; cursor:pointer;">
-        Pull Live Local Prices & Build List
-      </button>
-    </section>
-    <section style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; text-align:center;">
-      <div style="background:#18181b; border:1px solid #27272a; border-radius:10px; padding:12px;">
-        <div style="font-size:0.75rem; color:#a1a1aa;">YOUR BUDGET</div>
-        <div id="statBudget" style="font-size:1.3rem; font-weight:700;">$0</div>
-      </div>
-      <div style="background:#18181b; border:1px solid #27272a; border-radius:10px; padding:12px;">
-        <div style="font-size:0.75rem; color:#a1a1aa;">CART + TAX EST.</div>
-        <div id="statTotal" style="font-size:1.3rem; font-weight:700; color:#a3e635;">$0</div>
-      </div>
-      <div style="background:#18181b; border:1px solid #27272a; border-radius:10px; padding:12px;">
-        <div style="font-size:0.75rem; color:#a1a1aa;">UNDER BUDGET</div>
-        <div id="statUnder" style="font-size:1.3rem; font-weight:700;">$0</div>
-      </div>
-    </section>
-
-    <section style="background:#18181b; border:1px solid #27272a; border-radius:12px; padding:16px; margin-bottom:20px;">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
-        <div>
-          <h3 style="margin:0;">Budget-Locked Grocery List</h3>
-          <span id="cartProgress" style="font-size:0.9rem; color:#a3e635; font-weight:600;">0 of 0 items checked</span>
-        </div>
-        <button id="copyListBtn" type="button" onclick="copyGroceryList()" style="padding:8px 14px; border-radius:8px; border:1px solid #a3e635; background:#1a2e05; color:#ecfccb; font-weight:600; cursor:pointer;">
-          Copy Grocery List
-        </button>
-      </div>
-      <div id="groceryListContainer" style="color:#a1a1aa;">Tap "Pull Live Local Prices & Build List" to generate your cart.</div>
-    </section>
-
-    <section style="background:#18181b; border:1px solid #27272a; border-radius:12px; padding:16px;">
-      <h3 style="margin:0 0 10px;">Your Dinner Plan</h3>
-      <div id="dinnerPlanContainer" style="display:grid; gap:8px; color:#a1a1aa;">Your custom family dinners will appear here.</div>
-    </section>
-  </main>
-  <script>
-    let currentGroceryItems = [];
-    let lastMeals = [];
-
-    (function initLogo() {
-      const box = document.getElementById("brandLogo");
-      const img = document.createElement("img");
-      img.src = "/pennynibblers-logo.png";
-      img.alt = "PennyNibblers";
-      img.style.cssText = "height:44px; width:auto; display:block;";
-      img.onerror = function () { box.remove(); };
-      box.appendChild(img);
-    })();
-
-    async function buildGroceryPlan() {
-      const btn = document.getElementById("buildBtn");
-      btn.disabled = true;
-      btn.textContent = "Pulling Live Prices...";
-      try {
-        const res = await fetch("/api/build", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            budget: Number(document.getElementById("budgetInput").value || 200),
-            zip: document.getElementById("zipInput").value.trim(),
-            store: document.getElementById("storeSelect").value,
-            days: Number(document.getElementById("daysSelect").value || 5),
-            people: Number(document.getElementById("peopleSelect").value || 4),
-            diet: document.getElementById("dietSelect").value,
-            tax_cushion: document.getElementById("taxToggle").checked,
-            exclude_meals: lastMeals
-          })
-        });
-        const data = await res.json();
-        const budget = Number(data.budget || document.getElementById("budgetInput").value || 0);
-        const total = Number(data.total || data.cart_total || 0);
-        const under = Math.max(0, budget - total);
-        document.getElementById("statBudget").textContent = "$" + budget.toFixed(2);
-        document.getElementById("statTotal").textContent = "$" + total.toFixed(2);
-        document.getElementById("statUnder").textContent = "$" + under.toFixed(2);
-        renderGroceryList(data.items || data.grocery_list || []);
-        renderDinnerPlan(data.meals || data.dinners || []);
-      } catch (err) {
-        document.getElementById("groceryListContainer").textContent = "Error loading prices. Please try again.";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Pull Live Local Prices & Build List";
-      }
-    }
-
-    function renderGroceryList(items) {
-      currentGroceryItems = Array.isArray(items) ? items : [];
-      const container = document.getElementById("groceryListContainer");
-      container.innerHTML = "";
-      currentGroceryItems.forEach((item, idx) => {
-        const qty = Number(item.qty || 1);
-        const price = Number(item.unit_price || item.price || 0);
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #27272a; color:#f4f4f5;";
-        const left = document.createElement("label");
-        left.style.cssText = "display:flex; align-items:center; gap:10px; cursor:pointer; flex:1;";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.className = "grocery-check";
-        cb.style.cssText = "width:18px; height:18px; accent-color:#a3e635; cursor:pointer;";
-        const txt = document.createElement("span");
-        txt.textContent = qty + "x " + (item.name || "Item") + " ($" + (qty * price).toFixed(2) + ")";
-        cb.addEventListener("change", function () {
-          txt.style.textDecoration = cb.checked ? "line-through" : "none";
-          txt.style.opacity = cb.checked ? "0.55" : "1";
-          updateCartProgress();
-        });
-        left.appendChild(cb);
-        left.appendChild(txt);
-        row.appendChild(left);
-        if (item.url) {
-          const link = document.createElement("a");
-          link.href = item.url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = item.is_direct ? "View Item ->" : "Search Store ->";
-          link.style.cssText = "color:#a3e635; font-size:0.85rem; font-weight:600; text-decoration:none; white-space:nowrap;";
-          row.appendChild(link);
-        }
-        container.appendChild(row);
-      });
-      updateCartProgress();
-    }
-
-    function updateCartProgress() {
-      const boxes = document.querySelectorAll(".grocery-check");
-      let done = 0;
-      boxes.forEach((b) => { if (b.checked) done += 1; });
-      document.getElementById("cartProgress").textContent = done + " of " + boxes.length + " items checked";
-    }
-
-    async function copyGroceryList() {
-      if (!currentGroceryItems.length) return;
-      const boxes = document.querySelectorAll(".grocery-check");
-      const lines = currentGroceryItems.map((item, idx) => {
-        const mark = boxes[idx] && boxes[idx].checked ? "[x]" : "[ ]";
-        const qty = Number(item.qty || 1);
-        const price = Number(item.unit_price || item.price || 0);
-        return mark + " " + qty + "x " + (item.name || "Item") + " - $" + (qty * price).toFixed(2);
-      });
-      const text = "PennyNibblers Grocery List:\n" + lines.join("\n");
-      try { await navigator.clipboard.writeText(text); } catch (e) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      const btn = document.getElementById("copyListBtn");
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = "Copy Grocery List"; }, 1800);
-    }
-
-    function renderDinnerPlan(meals) {
-      const box = document.getElementById("dinnerPlanContainer");
-      box.innerHTML = "";
-      lastMeals = [];
-      (Array.isArray(meals) ? meals : []).forEach((meal, i) => {
-        const title = typeof meal === "string" ? meal : (meal.name || meal.title || "Dinner " + (i + 1));
-        lastMeals.push(title);
-        const card = document.createElement("div");
-        card.style.cssText = "padding:10px; border-radius:8px; background:#09090b; border:1px solid #27272a; color:#f4f4f5;";
-        card.textContent = "Day " + (i + 1) + ": " + title;
-        box.appendChild(card);
-      });
-    }
-  </script>
+<body>
+<div class="wrap">
+<div class="card">
+<div id="logoWrap" style="margin-bottom:8px;"></div>
+<div class="badge">LEXITECH • 100% FREE LIVE PRICING</div>
+<h1 style="margin:6px 0;">PennyNibblers</h1>
+<p style="color:#a1a1aa; margin:0 0 14px;">Real-time local shelf prices, live weekly sales, and custom family meal plans—strictly within your budget.</p>
+<div class="grid2">
+<div><label>Exact Budget ($)</label><input id="budget" type="number" value="200" /></div>
+<div><label>Your ZIP Code</label><input id="zip" type="text" value="45662" /></div>
+</div>
+<div class="grid2">
+<div><label>Grocery Store</label><select id="store">
+<option value="kroger">Kroger / Affiliate</option>
+<option value="walmart">Walmart</option>
+<option value="aldi">Aldi</option>
+<option value="target">Target</option>
+<option value="meijer">Meijer</option>
+<option value="publix">Publix</option>
+<option value="heb">H-E-B</option>
+<option value="savealot">Save A Lot</option></select></div>
+<div><label>Days Cooking</label><select id="days">
+<option value="3">3 Dinners</option><option value="5" selected>5 Dinners</option>
+<option value="7">7 Dinners</option></select></div>
+</div>
+<div class="grid2">
+<div><label>People Feeding</label><select id="people">
+<option value="2">1–2 People</option><option value="4" selected>3–4 People</option>
+<option value="6">5–6 People</option><option value="8">7+ People</option></select></div>
+<div><label>What Does Your Family Eat?</label><select id="diet">
+<option value="anything">We Eat Anything</option>
+<option value="kid_friendly">Kid-Friendly</option>
+<option value="no_pork_beef">No Pork / Beef</option>
+<option value="pescatarian">Pescatarian</option>
+<option value="vegetarian">Vegetarian</option></select></div>
+</div>
+<label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
+<input id="taxCushion" type="checkbox" checked style="accent-color:#a3e635;" />
+Leave 7% register tax cushion (recommended for cash budgets)</label>
+<button class="btn-main" id="buildBtn" type="button" onclick="buildPlan()">Pull Live Local Prices &amp; Build List</button>
+</div>
+<div class="stats">
+<div class="stat-box"><div style="font-size:0.75rem;color:#a1a1aa;">YOUR BUDGET</div><div class="stat-val" id="statBudget">$0</div></div>
+<div class="stat-box"><div style="font-size:0.75rem;color:#a1a1aa;">CART + TAX EST.</div><div class="stat-val" id="statCart">$0</div></div>
+<div class="stat-box"><div style="font-size:0.75rem;color:#a1a1aa;">UNDER BUDGET</div><div class="stat-val" id="statUnder">$0</div></div>
+</div>
+<div class="card">
+<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+<div><h3 style="margin:0;">Budget-Locked Grocery List</h3>
+<span id="cartProgress" style="font-size:0.9rem; color:#65a30d; font-weight:600;">0 of 0 items checked</span></div>
+<button id="copyListBtn" type="button" onclick="copyGroceryList()" style="padding:8px 14px; border-radius:8px; border:1px solid #a3e635; background:#1a2e05; color:#ecfccb; font-weight:600; cursor:pointer;">Copy Grocery List</button>
+</div>
+<div id="groceryListContainer"></div>
+</div>
+<div class="card"><h3 style="margin-top:0;">Your Dinner Plan</h3><div id="dinnerPlanContainer"></div></div>
+</div>
+<script>
+let currentGroceryItems = [];
+let lastMeals = [];
+(function loadLogo() {
+  const wrap = document.getElementById('logoWrap');
+  const img = document.createElement('img');
+  img.src = '/pennynibblers-logo.png';
+  img.alt = 'PennyNibblers';
+  img.style.height = '44px';
+  img.onerror = () => wrap.remove();
+  wrap.appendChild(img);
+})();
+function openStoreLink(url) {
+  const w = window.open(url, '_blank', 'noopener');
+  if (!w) { window.location.href = url; }
+}
+function buildStoreSearchUrl(storeKey, itemName) {
+  const q = encodeURIComponent(itemName || 'groceries');
+  const hosts = {
+    kroger: ['://kroger.com', '/search?query='],
+    walmart: ['://walmart.com', '/search?q='],
+    aldi: ['new.aldi.us', '/results?q='],
+    target: ['://target.com', '/s?searchTerm='],
+    meijer: ['://meijer.com', '/shopping/search.html?text='],
+    publix: ['://publix.com', '/shop-online/in-store-pickup/search?keyword='],
+    heb: ['://heb.com', '/search/?q='],
+    savealot: ['savealot.com', '/?s=']
+  };
+  const key = String(storeKey || 'kroger').toLowerCase();
+  const entry = hosts[key] || hosts.kroger;
+  return 'https://' + entry[0] + entry[1] + q;
+}
+function renderGroceryList(items) {
+  currentGroceryItems = Array.isArray(items) ? items : [];
+  const container = document.getElementById('groceryListContainer');
+  const storeVal = document.getElementById('store').value;
+  container.innerHTML = '';
+  currentGroceryItems.forEach((item) => {
+    const qty = Number(item.qty || 1);
+    const price = Number(item.unit_price || item.price || 0);
+    const name = item.name || item.title || 'Item';
+    const directUrl = item.url || item.product_url || item.link || '';
+    const finalUrl = directUrl || buildStoreSearchUrl(storeVal, name);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border-bottom:1px solid #27272a;';
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex; align-items:center; gap:10px; flex:1; cursor:pointer;';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'grocery-check';
+    cb.style.cssText = 'width:18px; height:18px; accent-color:#a3e635; cursor:pointer;';
+    const txt = document.createElement('span');
+    txt.textContent = qty + 'x ' + name + ' ($' + (qty * price).toFixed(2) + ')';
+    const toggle = () => { txt.style.textDecoration = cb.checked ? 'line-through' : 'none'; txt.style.opacity = cb.checked ? '0.55' : '1'; updateCartProgress(); };
+    cb.addEventListener('change', toggle);
+    txt.addEventListener('click', () => { cb.checked = !cb.checked; toggle(); });
+    left.appendChild(cb); left.appendChild(txt); row.appendChild(left);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = directUrl && item.is_direct ? 'View Item ->' : 'Search Store ->';
+    btn.style.cssText = 'background:transparent; border:1px solid #a3e635; border-radius:6px; padding:5px 10px; color:#a3e635; font-size:0.82rem; font-weight:600; cursor:pointer; white-space:nowrap;';
+    btn.addEventListener('click', (e) => { e.stopPropagation(); openStoreLink(finalUrl); });
+    row.appendChild(btn); container.appendChild(row);
+  });
+  updateCartProgress();
+}
+async function buildPlan() {
+  const btn = document.getElementById('buildBtn');
+  btn.textContent = 'Pulling Live Prices...'; btn.disabled = true;
+  try {
+    const res = await fetch('/api/build', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        budget: Number(document.getElementById('budget').value || 200),
+        zip: document.getElementById('zip').value,
+        store: document.getElementById('store').value,
+        days: Number(document.getElementById('days').value || 5),
+        people: document.getElementById('people').value,
+        diet: document.getElementById('diet').value,
+        tax_cushion: document.getElementById('taxCushion').checked,
+        exclude_meals: lastMeals
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { throw new Error(data.error || 'Server error'); }
+    const b = Number(data.budget || 0);
+    const t = Number(data.total_with_tax || data.total || data.subtotal || 0);
+    document.getElementById('statBudget').textContent = '$' + b.toFixed(2);
+    document.getElementById('statCart').textContent = '$' + t.toFixed(2);
+    document.getElementById('statUnder').textContent = '$' + Math.max(0, b - t).toFixed(2);
+    renderGroceryList(data.items || data.grocery_list || []);
+    renderDinnerPlan(data.meals || data.dinner_plan || []);
+  } catch (e) { alert('Build error: ' + e.message); } finally {
+    btn.textContent = 'Pull Live Local Prices & Build List'; btn.disabled = false;
+  }
+}
+function renderDinnerPlan(meals) {
+  const box = document.getElementById('dinnerPlanContainer'); box.innerHTML = ''; lastMeals = [];
+  (Array.isArray(meals) ? meals : []).forEach((meal, i) => {
+    const div = document.createElement('div'); div.style.cssText = 'padding:10px 0; border-bottom:1px solid #27272a;';
+    const title = typeof meal === 'string' ? meal : (meal.title || meal.name || 'Dinner ' + (i + 1));
+    lastMeals.push(title); div.textContent = 'Night ' + (i + 1) + ': ' + title; box.appendChild(div);
+  });
+}
+function updateCartProgress() {
+  const boxes = document.querySelectorAll('.grocery-check'); let done = 0;
+  boxes.forEach((b) => { if (b.checked) done += 1; });
+  document.getElementById('cartProgress').textContent = done + ' of ' + boxes.length + ' items checked';
+}
+async function copyGroceryList() {
+  if (!currentGroceryItems.length) return;
+  const boxes = document.querySelectorAll('.grocery-check');
+  const lines = currentGroceryItems.map((item, idx) => {
+    const mark = boxes[idx] && boxes[idx].checked ? '[x]' : '[ ]';
+    const qty = Number(item.qty || 1); const total = (qty * Number(item.unit_price || item.price || 0)).toFixed(2);
+    return mark + ' ' + qty + 'x ' + (item.name || 'Item') + ' - $' + total;
+  });
+  const text = 'PennyNibblers Grocery List:\n' + lines.join('\n');
+  const btn = document.getElementById('copyListBtn');
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const t = document.createElement('textarea'); t.value = text;
+    document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t);
+  }
+  btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy Grocery List'; }, 1800);
+}
+</script>
 </body>
 </html>
