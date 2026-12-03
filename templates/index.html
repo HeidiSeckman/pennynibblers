@@ -122,7 +122,7 @@
   </div>
 </div>
 <script>
-var CURRENT_URLS = [];
+var CURRENT_ITEMS = [];
 
 function esc(str) {
   return String(str || "").replace(/[&<>"']/g, function(m) {
@@ -131,10 +131,26 @@ function esc(str) {
 }
 
 function openItem(idx) {
-  var target = CURRENT_URLS[idx];
-  if (target && target.indexOf("http") === 0) {
-    window.open(target, "_blank");
+  var it = CURRENT_ITEMS[idx];
+  if (!it) return;
+  var store = document.getElementById("store").value;
+  if (store === "kroger" && it.page_uri && it.page_uri.charAt(0) === "/") {
+    window.open(["https:/", "://kroger.com"].join("/") + it.page_uri, "_blank");
+    return;
   }
+  var q = encodeURIComponent(it.query || it.name || "");
+  var map = {
+    kroger: ["https:/", "://kroger.com", "search?query=" + q],
+    walmart: ["https:/", "://walmart.com", "search?q=" + q],
+    aldi: ["https:/", "www.aldi.us", "results?q=" + q],
+    target: ["https:/", "://target.com", "s?searchTerm=" + q],
+    meijer: ["https:/", "://meijer.com", "shopping", "search.html?text=" + q],
+    publix: ["https:/", "://publix.com", "shop", "search?q=" + q],
+    heb: ["https:/", "://heb.com", "search", "?q=" + q],
+    savealot: ["https:/", "savealot.com", "search?q=" + q]
+  };
+  var parts = map[store] || map.kroger;
+  window.open(parts.join("/"), "_blank");
 }
 
 async function runBuilder() {
@@ -173,7 +189,7 @@ async function runBuilder() {
     document.getElementById("stLeft").textContent = "$" + Number(data.remaining || 0).toFixed(2);
 
     var items = Array.isArray(data.items) ? data.items : [];
-    CURRENT_URLS = items.map(function(it) { return String(it.url || ""); });
+    CURRENT_ITEMS = items;
     var itemRows = items.map(function(it, idx) {
       var saleTag = it.on_sale ? '<span class="sale">WEEKLY SALE</span>' : '';
       return '<div class="item"><div><strong>' + esc(it.qty) + 'x ' + esc(it.name) + '</strong>' + saleTag +
