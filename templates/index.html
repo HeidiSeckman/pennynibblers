@@ -30,6 +30,9 @@
   .sale { background: rgba(56,189,248,.16); color: var(--cyan); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; }
   .shop-btn { display: inline-block; background: rgba(56,189,248,.14); color: var(--cyan); border: 1px solid rgba(56,189,248,.35); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .meal { padding: 10px 12px; background: #121622; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
+  .copy-btn { background: rgba(163,230,53,.14); color: var(--lime); border: 1px solid rgba(163,230,53,.4); border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .chk-wrap { display: flex; align-items: flex-start; gap: 10px; flex: 1; cursor: pointer; }
+  .item-chk { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--lime); cursor: pointer; flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -98,7 +101,6 @@
     <button id="goBtn" class="btn" onclick="runBuilder()">Pull Live Local Prices &amp; Build List</button>
     <div id="errBox" class="err"></div>
   </div>
-
   <div id="results" style="display:none;">
     <div class="panel">
       <div id="storeTitle" style="font-weight:800; font-size:17px; color:#a3e635;"></div>
@@ -109,12 +111,16 @@
         <div class="stat"><span>UNDER BUDGET</span><strong id="stLeft">$0</strong></div>
       </div>
     </div>
-
     <div class="panel">
-      <h3 style="margin:0 0 10px; font-size:16px;">Budget-Locked Grocery List</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; font-size:16px;">Budget-Locked Grocery List</h3>
+          <div id="chkProgress" style="font-size:12px; color:#a3e635; margin-top:2px;">0 of 0 items checked</div>
+        </div>
+        <button id="copyBtn" type="button" class="copy-btn" onclick="copyList()">Copy Grocery List</button>
+      </div>
       <div id="itemList"></div>
     </div>
-
     <div class="panel">
       <h3 style="margin:0 0 10px; font-size:16px;">Your Dinner Plan</h3>
       <div id="mealList"></div>
@@ -122,6 +128,7 @@
   </div>
 </div>
 <script>
+var currentItems = [];
 function buildStoreHref(store, it) {
   var q = encodeURIComponent(it.query || it.name || "");
   var u = new URL("https://kroger.com");
@@ -152,7 +159,32 @@ function buildStoreHref(store, it) {
   }
   return u.href;
 }
-
+function updateProgress() {
+  var boxes = document.querySelectorAll(".item-chk");
+  var done = 0;
+  boxes.forEach(function(b) { if (b.checked) done += 1; });
+  document.getElementById("chkProgress").textContent = done + " of " + boxes.length + " items checked";
+}
+async function copyList() {
+  if (!currentItems.length) return;
+  var boxes = document.querySelectorAll(".item-chk");
+  var lines = currentItems.map(function(it, idx) {
+    var mark = boxes[idx] && boxes[idx].checked ? "[x]" : "[ ]";
+    return mark + " " + it.qty + "x " + it.name + " - $" + Number(it.line_total).toFixed(2);
+  });
+  var text = "PennyNibblers Grocery List:\n" + lines.join("\n");
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+  var btn = document.getElementById("copyBtn");
+  btn.textContent = "Copied!";
+  setTimeout(function() { btn.textContent = "Copy Grocery List"; }, 1800);
+}
 async function runBuilder() {
   var btn = document.getElementById("goBtn");
   var errBox = document.getElementById("errBox");
@@ -164,7 +196,6 @@ async function runBuilder() {
   errBox.style.display = "none";
   btn.disabled = true;
   btn.textContent = "Pulling Live Store Prices...";
-
   try {
     var res = await fetch("/api/build", {
       method: "POST",
@@ -183,46 +214,55 @@ async function runBuilder() {
     if (!res.ok || !data || !data.store) {
       throw new Error((data && data.error) || "Could not load store prices. Try again.");
     }
-
     document.getElementById("storeTitle").textContent = data.store.name || "Local Store";
     document.getElementById("storeAddr").textContent = (data.store.address || "") + " • " + (data.store.mode || "");
     document.getElementById("stBudget").textContent = "$" + Number(data.budget || 0).toFixed(2);
     document.getElementById("stTotalLbl").textContent = useTax ? "CART + 7% TAX" : "CART SUBTOTAL";
     document.getElementById("stTotal").textContent = "$" + Number(data.total || 0).toFixed(2);
     document.getElementById("stLeft").textContent = "$" + Number(data.remaining || 0).toFixed(2);
-
     listBox.innerHTML = "";
     var items = Array.isArray(data.items) ? data.items : [];
+    currentItems = items;
     items.forEach(function(it) {
       var row = document.createElement("div");
       row.className = "item";
-      var left = document.createElement("div");
+      var left = document.createElement("label");
+      left.className = "chk-wrap";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "item-chk";
+      var body = document.createElement("div");
       var strong = document.createElement("strong");
       strong.textContent = it.qty + "x " + it.name;
-      left.appendChild(strong);
+      body.appendChild(strong);
       if (it.on_sale) {
         var badge = document.createElement("span");
         badge.className = "sale";
         badge.textContent = "WEEKLY SALE";
-        left.appendChild(badge);
+        body.appendChild(badge);
       }
       var sub = document.createElement("div");
       sub.style.cssText = "font-size:12px;color:#94a3b8;";
       sub.textContent = "$" + Number(it.unit_price).toFixed(2) + " each • Subtotal $" + Number(it.line_total).toFixed(2);
-      left.appendChild(sub);
-
+      body.appendChild(sub);
+      cb.addEventListener("change", function() {
+        body.style.textDecoration = cb.checked ? "line-through" : "none";
+        body.style.opacity = cb.checked ? "0.5" : "1";
+        updateProgress();
+      });
+      left.appendChild(cb);
+      left.appendChild(body);
       var link = document.createElement("a");
       link.className = "shop-btn";
       link.href = buildStoreHref(storeVal, it);
       link.target = "_blank";
       link.textContent = "View Item →";
-
       row.appendChild(left);
       row.appendChild(link);
       listBox.appendChild(row);
     });
+    updateProgress();
     if (!items.length) listBox.innerHTML = "<p style='color:#94a3b8;'>Increase budget slightly to fit items.</p>";
-
     mealBox.innerHTML = "";
     (Array.isArray(data.meals) ? data.meals : []).forEach(function(m, idx) {
       var div = document.createElement("div");
