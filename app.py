@@ -1,16 +1,18 @@
 import os
 import time
 import base64
+from urllib.parse import quote_plus
 import requests
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__, static_folder=".", static_url_path="")
 
-KROGER_CLIENT_ID = os.environ.get("KROGER_CLIENT_ID", "")
-KROGER_CLIENT_SECRET = os.environ.get("KROGER_CLIENT_SECRET", "")
+KROGER_CLIENT_ID = os.environ.get("KROGER_CLIENT_ID", "").strip()
+KROGER_CLIENT_SECRET = os.environ.get("KROGER_CLIENT_SECRET", "").strip()
 KROGER_BASE = "https://kroger.com"
+HTTP_HEADERS = {"User-Agent": "PennyNibblers/1.0 (LexiTech Studio)"}
 
-_token_cache = {"token": None, "expires_at": 0}
+_token_cache = {"token": None, "expires_at": 0, "last_err": ""}
 
 STORE_CONFIG = {
     "kroger": {"label": "Kroger / Affiliate", "mult": 1.00, "search": "https://kroger.com"},
@@ -146,34 +148,39 @@ def get_kroger_token():
     if _token_cache["token"] and time.time() < _token_cache["expires_at"]:
         return _token_cache["token"]
     if not KROGER_CLIENT_ID or not KROGER_CLIENT_SECRET:
+        _token_cache["last_err"] = "Missing Kroger API keys in Render"
         return None
     creds = base64.b64encode(f"{KROGER_CLIENT_ID}:{KROGER_CLIENT_SECRET}".encode()).decode()
+    headers = {**HTTP_HEADERS, "Authorization": f"Basic {creds}", "Content-Type": "application/x-www-form-urlencoded"}
     try:
         res = requests.post(
             f"{KROGER_BASE}/connect/oauth2/token",
-            headers={"Authorization": f"Basic {creds}", "Content-Type": "application/x-www-form-urlencoded"},
+            headers=headers,
             data={"grant_type": "client_credentials", "scope": "product.compact"},
-            timeout=8,
+            timeout=10,
         )
         if res.ok:
             body = res.json()
             _token_cache["token"] = body.get("access_token")
             _token_cache["expires_at"] = time.time() + int(body.get("expires_in", 1800)) - 60
+            _token_cache["last_err"] = ""
             return _token_cache["token"]
-    except Exception:
-        pass
+        _token_cache["last_err"] = f"Kroger Auth HTTP {res.status_code}"
+    except Exception as exc:
+        _token_cache["last_err"] = f"Kroger Auth Error: {type(exc).__name__}"
     return None
 
 
 def find_kroger_location(zip_code, token):
     if not token:
         return None
+    headers = {**HTTP_HEADERS, "Authorization": f"Bearer {token}", "Accept": "application/json"}
     try:
         res = requests.get(
             f"{KROGER_BASE}/locations",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=headers,
             params={"filter.zipCode.near": zip_code, "filter.limit": 1},
-            timeout=8,
+            timeout=10,
         )
         if res.ok:
             locs = res.json().get("data", [])
@@ -193,12 +200,13 @@ def find_kroger_location(zip_code, token):
 def lookup_kroger_item(query, location_id, token):
     if not token or not location_id:
         return None
+    headers = {**HTTP_HEADERS, "Authorization": f"Bearer {token}", "Accept": "application/json"}
     try:
         res = requests.get(
             f"{KROGER_BASE}/products",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=headers,
             params={"filter.term": query, "filter.locationId": location_id, "filter.limit": 1},
-            timeout=8,
+            timeout=10,
         )
         if res.ok:
             items = res.json().get("data", [])
@@ -215,7 +223,6 @@ def lookup_kroger_item(query, location_id, token):
                         "title": prod.get("description", query.title()),
                         "price": round(float(price), 2),
                         "on_sale": promo > 0 and promo < regular,
-                        "regular": round(float(regular), 2),
                         "url": direct_url,
                     }
     except Exception:
@@ -258,10 +265,11 @@ def build_plan():
             "mode": "Live Local Shelf & Weekly Sale API",
         }
     else:
+        note = _token_cache["last_err"] or "Live Kroger Benchmark + Chain Pricing"
         store_info = {
             "name": f"{store_meta['label']} (ZIP {zip_code})",
-            "address": f"Local {store_meta['label']} Pricing Estimate",
-            "mode": "Live Kroger Benchmark + Chain Pricing",
+            "address": f"Local {store_meta['label']} Pricing",
+            "mode": note,
         }
 
     cart = []
@@ -272,8 +280,8 @@ def build_plan():
         unit_price = round(base_price * store_meta["mult"], 2)
         title = live["title"] if (live and store_key == "kroger") else item["name"]
         on_sale = bool(live["on_sale"]) if (live and store_key == "kroger") else False
-        fallback_url = store_meta["search"] + requests.utils.quote(item["query"])
-        item_url = (live["url"] or fallback_url) if (live and store_key == "kroger") else fallback_url
+        search_url = store_meta["search"] + quote_plus(item["query"])
+        item_url = (live["url"] or search_url) if (live and store_key == "kroger") else search_url
 
         affordable_qty = 0
         for _ in range(qty_needed):
