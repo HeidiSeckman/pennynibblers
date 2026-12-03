@@ -28,7 +28,7 @@
   .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .item:last-child { border-bottom: none; }
   .sale { background: rgba(56,189,248,.16); color: var(--cyan); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; }
-  .shop-link { color: var(--cyan); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .shop-btn { background: rgba(56,189,248,.14); color: var(--cyan); border: 1px solid rgba(56,189,248,.35); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .meal { padding: 10px 12px; background: #121622; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
 </style>
 </head>
@@ -122,10 +122,19 @@
   </div>
 </div>
 <script>
+var CURRENT_URLS = [];
+
 function esc(str) {
   return String(str || "").replace(/[&<>"']/g, function(m) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];
   });
+}
+
+function openItem(idx) {
+  var target = CURRENT_URLS[idx];
+  if (target && target.indexOf("http") === 0) {
+    window.open(target, "_blank");
+  }
 }
 
 async function runBuilder() {
@@ -164,12 +173,12 @@ async function runBuilder() {
     document.getElementById("stLeft").textContent = "$" + Number(data.remaining || 0).toFixed(2);
 
     var items = Array.isArray(data.items) ? data.items : [];
-    var itemRows = items.map(function(it) {
+    CURRENT_URLS = items.map(function(it) { return String(it.url || ""); });
+    var itemRows = items.map(function(it, idx) {
       var saleTag = it.on_sale ? '<span class="sale">WEEKLY SALE</span>' : '';
-      var safeHref = encodeURI(String(it.url || "#")).replace(/"/g, "%22");
       return '<div class="item"><div><strong>' + esc(it.qty) + 'x ' + esc(it.name) + '</strong>' + saleTag +
         '<div style="font-size:12px;color:#94a3b8;">$' + Number(it.unit_price).toFixed(2) + ' each &bull; Subtotal $' + Number(it.line_total).toFixed(2) + '</div></div>' +
-        '<a class="shop-link" href="' + safeHref + '" target="_blank" rel="noopener noreferrer">View Item &rarr;</a></div>';
+        '<button type="button" class="shop-btn" onclick="openItem(' + idx + ')">View Item &rarr;</button></div>';
     });
     document.getElementById("itemList").innerHTML = itemRows.join("") || "<p style='color:#94a3b8;'>Increase budget slightly to fit items.</p>";
 
